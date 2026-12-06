@@ -1,0 +1,5 @@
+# Normalize line endings. Shell scripts and Dockerfiles must stay LF:
+# with CRLF they break inside Linux containers (core.autocrlf=true on Windows).
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf

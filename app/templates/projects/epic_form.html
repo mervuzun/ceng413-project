@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit epic{% endblock %}
+{% block content %}
+<p><a href="/projects/{{ epic.project_id }}">&larr; {{ epic.project.name }}</a></p>
+<h1>Edit epic</h1>
+<form class="card" method="post" action="/epics/{{ epic.id }}/edit">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="title">Title</label>
+  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+  <label for="priority">Priority</label>
+  <select id="priority" name="priority">
+    {% for priority in priorities %}
+      <option value="{{ priority.value }}" {% if values.priority == priority.value %}selected{% endif %}>{{ priority.value }}</option>
+    {% endfor %}
+  </select>
+  <label for="description">Description</label>
+  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
+  <button type="submit">Save</button>
+  <a class="button secondary" href="/projects/{{ epic.project_id }}">Cancel</a>
+</form>
+{% endblock %}

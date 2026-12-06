@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ "Archived projects" if archived else "Projects" }}{% endblock %}
+{% block content %}
+<h1>{{ "Archived projects" if archived else "Projects" }}</h1>
+<p>
+  <a class="button" href="/projects/new">New project</a>
+  {% if archived %}
+    <a class="button secondary" href="/projects">Show active projects</a>
+  {% else %}
+    <a class="button secondary" href="/projects?archived=true">Show archived projects</a>
+  {% endif %}
+</p>
+{% if projects %}
+<table>
+  <thead><tr><th>Name</th><th>Description</th><th>Epics</th></tr></thead>
+  <tbody>
+  {% for project in projects %}
+    <tr>
+      <td><a href="/projects/{{ project.id }}">{{ project.name }}</a></td>
+      <td class="muted">{{ project.description }}</td>
+      <td>{{ project.epics | length }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ "No archived projects." if archived else "No projects yet. Create the first one." }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="/projects">&larr; Projects</a></p>
+<h1>{{ project.name }} {% if project.archived %}<span class="badge">archived</span>{% endif %}</h1>
+{% if project.description %}<p>{{ project.description }}</p>{% endif %}
+
+<div>
+  {% if not project.archived %}<a class="button secondary" href="/projects/{{ project.id }}/edit">Edit</a>{% endif %}
+  <form class="inline" method="post" action="/projects/{{ project.id }}/archive">
+    <button class="secondary" type="submit">{{ "Restore" if project.archived else "Archive" }}</button>
+  </form>
+</div>
+
+<h2>Epics</h2>
+{% set epics = project.epics_by_priority() %}
+{% if epics %}
+<table>
+  <thead><tr><th>Priority</th><th>Title</th><th>Description</th><th></th></tr></thead>
+  <tbody>
+  {% for epic in epics %}
+    <tr>
+      <td><span class="badge {{ epic.priority }}">{{ epic.priority }}</span></td>
+      <td>{{ epic.title }}</td>
+      <td class="muted">{{ epic.description }}</td>
+      <td>{% if not project.archived %}<a href="/epics/{{ epic.id }}/edit">Edit</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No epics yet.</p>
+{% endif %}
+
+{% if not project.archived %}
+<form class="card" method="post" action="/projects/{{ project.id }}/epics">
+  <h3>Add epic</h3>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="title">Title</label>
+  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+  <label for="priority">Priority</label>
+  <select id="priority" name="priority">
+    {% for priority in priorities %}
+      <option value="{{ priority.value }}" {% if (values.priority or 'medium') == priority.value %}selected{% endif %}>{{ priority.value }}</option>
+    {% endfor %}
+  </select>
+  <label for="description">Description</label>
+  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
+  <button type="submit">Add epic</button>
+</form>
+{% endif %}
+{% endblock %}
