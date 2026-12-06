@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Tracker{% endblock %} · Tracker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2328; background: #f6f8fa; }
+    header { background: #24292f; padding: .75rem 1.5rem; display: flex; gap: 1.5rem; align-items: center; }
+    header a { color: #fff; text-decoration: none; }
+    header .brand { font-weight: 700; }
+    main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.5rem; }
+    footer { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; color: #656d76; font-size: .85rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid #d0d7de; vertical-align: top; }
+    form.card, .card { background: #fff; border: 1px solid #d0d7de; border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+    label { display: block; font-weight: 600; margin-top: .75rem; }
+    input[type=text], textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: .4rem; margin-top: .25rem; }
+    textarea { min-height: 4rem; }
+    button, .button { font: inherit; padding: .4rem 1rem; margin-top: .75rem; cursor: pointer; border: 1px solid #1f883d;
+                      background: #1f883d; color: #fff; border-radius: 6px; text-decoration: none; display: inline-block; }
+    .button.secondary, button.secondary { background: #fff; color: #1f2328; border-color: #d0d7de; }
+    .inline { display: inline; }
+    .error { background: #ffebe9; border: 1px solid #ff8182; padding: .5rem .75rem; border-radius: 6px; }
+    .badge { display: inline-block; padding: 0 .5rem; border-radius: 1rem; font-size: .8rem; border: 1px solid #d0d7de; }
+    .badge.critical { background: #ffebe9; } .badge.high { background: #fff1e5; }
+    .badge.medium { background: #fff8c5; } .badge.low { background: #ddf4ff; }
+    .muted { color: #656d76; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/projects">Tracker</a>
+    <a href="/projects">Projects</a>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Database: {{ database }}</footer>
+</body>
+</html>

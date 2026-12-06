@@ -1,0 +1,8 @@
+# Direct runtime dependencies. requirements.txt pins these and everything they pull in.
+# After editing, re-resolve (see README "Dependencies") and commit both files together.
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+jinja2
+python-multipart

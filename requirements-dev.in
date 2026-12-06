@@ -1,0 +1,6 @@
+# Test and scan tools: used locally and in CI, never installed into the image.
+-c requirements.txt
+pytest
+httpx2
+bandit
+pip-audit

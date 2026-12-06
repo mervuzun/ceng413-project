@@ -1,0 +1,13 @@
+# Only app/ and requirements.txt are copied into the image; keep the rest out of the build context.
+.git
+.github
+.venv
+.vibehub
+.mcp.json
+.env*
+.local.env
+.pytest_cache
+**/__pycache__
+tests
+docs
+*.md
