@@ -7,15 +7,69 @@ status. Deployed on VibeHub.
 
 Stack: Python 3.13, FastAPI, SQLAlchemy, PostgreSQL (VibeHub component), Jinja2 pages, pytest.
 
-## Progress
+## Functional requirements (FR-01..24)
 
-| Block (brief) | Features | Status |
-|---|---|---|
-| 1. Project and epic | FR-01..04 | Skeleton done: create, edit, archive/restore, epics with priority |
-| 2. Requirements | FR-05..08 | To do |
-| 3. Test cases | FR-09..13 | To do |
-| 4. Sprint | FR-14..17 | To do |
-| 5. Execution and live status | FR-18..24 | Status rules done (`app/status.py`); screens to do |
+The brief (`Term Project/TermProject.pptx` in the course repo) names 24 required features
+in five blocks, with one line per block and no separate list. We numbered them ourselves
+from those lines, the roles slide, the traceability chain and the status rules. Each row says
+where it is implemented and tested, so a change to a requirement shows what to touch.
+
+### Block 1: Project and epic. Brief: "Create, edit, archive. Epics with priority."
+
+| ID | Requirement | Status | Code / tests |
+|---|---|---|---|
+| FR-01 | PM creates a project with a name and description. | Done | `app/projects/routes.py`, `tests/test_projects.py` |
+| FR-02 | PM edits a project's name and description. | Done | same |
+| FR-03 | PM archives a project: it leaves the active list and becomes read-only until restored. | Done | same |
+| FR-04 | PM adds and edits epics (main requirements) of a project, each with a priority (critical, high, medium, low); epics are listed by priority. | Done | same |
+
+### Block 2: Requirements. Brief: "Create, edit, filter, see linked tests."
+
+| ID | Requirement | Status | Code / tests |
+|---|---|---|---|
+| FR-05 | Business analyst creates a functional requirement under an epic, with a description and acceptance criteria. | To do | |
+| FR-06 | Business analyst edits a requirement and its acceptance criteria. | To do | |
+| FR-07 | Users filter a project's requirements by epic and by status. | To do | |
+| FR-08 | A requirement's page lists its linked test cases with each one's latest result. | To do | |
+
+### Block 3: Test cases. Brief: "Link to requirements, ordered steps, copy."
+
+| ID | Requirement | Status | Code / tests |
+|---|---|---|---|
+| FR-09 | QA analyst creates and edits a test case (title, preconditions). | To do | |
+| FR-10 | QA analyst links a test case to one or more requirements and can remove a link. | To do | |
+| FR-11 | QA analyst adds steps to a test case, each with an action and an expected result. | To do | |
+| FR-12 | QA analyst edits, deletes and reorders steps; the order is kept. | To do | |
+| FR-13 | QA analyst copies a test case with its steps and requirement links into a new test case. | To do | |
+
+### Block 4: Sprint. Brief: "Create, add and remove requirements, states."
+
+| ID | Requirement | Status | Code / tests |
+|---|---|---|---|
+| FR-14 | PM creates and edits a sprint in a project (name, goal, start and end date). | To do | |
+| FR-15 | PM adds requirements to a sprint. | To do | |
+| FR-16 | PM removes requirements from a sprint. | To do | |
+| FR-17 | A sprint moves through the states planned, active and closed. | To do | |
+
+### Block 5: Execution and live status. Brief: "Step results, derived status, sprint board, history."
+
+| ID | Requirement | Status | Code / tests |
+|---|---|---|---|
+| FR-18 | QA analyst runs a test case: records passed or failed for each step, with an optional actual-result note. | To do | |
+| FR-19 | A test case's status is derived from its latest run: any failed step makes it failed, all steps passed makes it passed, otherwise not run. | Rule done, not yet used by pages | `app/status.py`, `tests/test_status.py` |
+| FR-20 | A requirement's status is derived from its linked test cases: all passed is verified, any failed is failed, otherwise waiting. | Rule done, not yet used by pages | same |
+| FR-21 | Statuses are computed from stored results, never typed in, so a new result shows on its requirement and sprint at once. | To do | |
+| FR-22 | A sprint board shows the sprint's requirements grouped by status, with counts. | To do | |
+| FR-23 | Every run is kept as history (when, who, step results); the latest run decides the status. | To do | |
+| FR-24 | One view traces epic → requirement → test case → step → result. | To do | |
+
+### Optional (after the required part works)
+
+| ID | Feature |
+|---|---|
+| OPT-1 | Login and a role per project; for example a QA analyst cannot delete a requirement, and the server answers 403. |
+| OPT-2 | Evidence attachments on test results, with size and type limits, stored so they survive a restart (object storage). |
+| OPT-3 | AI suggestions (priority, draft test cases, sprint summary) that the user accepts or rejects; our own API key, never in the code. |
 
 ## Run locally
 
@@ -135,3 +189,4 @@ which tool, for what task, what we changed, and one mistake it made.
 | Date | Tool | Task | What we changed | One mistake it made |
 |---|---|---|---|---|
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Project skeleton: FastAPI app, block 1 (projects and epics), status rules, tests, Dockerfile, CI, this README | Toprak chose the stack (FastAPI); review of the generated code pending | Put the local SQLite fallback file in the app folder, which the non-root container user cannot write, so the container crashed at startup without `DATABASE_URL`. The container smoke test caught it; the file moved to the temp folder |
+| 2026-12-06 | Claude Code (Claude Opus 5.5) | Numbered FR-01..24 from the brief's block lines (table above) | Toprak confirmed the course repo is the only project material; review of the wording pending | Assumed a full FR list existed somewhere and told us to ask the instructor; the brief has only the block lines |
