@@ -10,10 +10,14 @@ RUN pip install --no-cache-dir --require-hashes --prefix=/install -r requirement
 
 # --- Stage 2: runtime image -------------------------------------------------
 FROM python:3.13.18-slim-trixie
-# Apply Debian security updates, then add an unprivileged user for the app.
+# Apply Debian security updates, remove pip, then add an unprivileged user for the app.
+# The app never installs packages at runtime. pip and its spare copy in ensurepip carry
+# their own bundled libraries (urllib3, msgpack, setuptools) that the image scan flags.
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall --yes --root-user-action=ignore pip \
+ && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled \
  && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 
 WORKDIR /srv
@@ -23,13 +27,14 @@ COPY app ./app
 # Never run as root.
 USER 10001
 
-ENV PORT=8000 \
+# 8080 is the port of the VibeHub service; EXPOSE must match it.
+ENV PORT=8080 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-EXPOSE 8000
+EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c \
-  "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/healthz')"
+  "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8080\")}/healthz')"
 
 # exec makes uvicorn PID 1, so it receives SIGTERM directly and drains requests for up to 20 s.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --timeout-graceful-shutdown 20"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --timeout-graceful-shutdown 20"]

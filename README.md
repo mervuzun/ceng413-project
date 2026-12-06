@@ -109,8 +109,10 @@ docker build -t ceng413-tracker .             # image builds
 
 ```bash
 docker build -t ceng413-tracker .
-docker run --rm -p 8000:8000 ceng413-tracker
+docker run --rm -p 8080:8080 ceng413-tracker
 ```
+
+Open http://127.0.0.1:8080. Inside the container the app listens on `PORT`, default `8080`.
 
 ## Configuration
 
@@ -119,12 +121,12 @@ All settings come from environment variables; nothing is hardcoded.
 | Variable | Set by | Purpose |
 |---|---|---|
 | `DATABASE_URL` | VibeHub, when the Postgres component is linked | Database connection. Never set it by hand or commit it. |
-| `PORT` | optional | Listen port, default `8000` (must match the VibeHub service port and `EXPOSE`). |
+| `PORT` | optional | Container listen port, default `8080` (must match the VibeHub service port and `EXPOSE`). Local `uvicorn` uses 8000. |
 
 ## Deploying on VibeHub
 
 - Link a **Postgres** component to the service. Without it data lives on container disk and is lost on every restart.
-- Service port `8000`. Probes: `GET /healthz` (liveness), `GET /readyz` (readiness, checks the database).
+- Service port `8080`. Probes: `GET /healthz` (liveness), `GET /readyz` (readiness, checks the database).
 - Set CPU and memory limits in the service settings on VibeHub.
 - VibeHub builds from the `main` branch on GitHub: push first, then build and deploy.
 - `.vibehub/` holds VibeHub's reference samples only. It is not part of the app or the image.
@@ -180,6 +182,10 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
 - **Archived projects are read-only** until restored (the server answers 409).
 - **Pinned base image** `python:3.13.18-slim-trixie`, Debian security updates applied at
   build time, app runs as an unprivileged user (UID 10001).
+- **No pip in the runtime image.** The app never installs packages while running, and pip
+  bundles its own copies of libraries (urllib3, msgpack, setuptools) that VibeHub's image scan
+  reported as vulnerable. CI's `pip-audit` checks only `requirements.txt`; the VibeHub image
+  scan checks everything in the image.
 
 ## AI use log
 
@@ -190,3 +196,4 @@ which tool, for what task, what we changed, and one mistake it made.
 |---|---|---|---|---|
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Project skeleton: FastAPI app, block 1 (projects and epics), status rules, tests, Dockerfile, CI, this README | Toprak chose the stack (FastAPI); review of the generated code pending | Put the local SQLite fallback file in the app folder, which the non-root container user cannot write, so the container crashed at startup without `DATABASE_URL`. The container smoke test caught it; the file moved to the temp folder |
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Numbered FR-01..24 from the brief's block lines (table above) | Toprak confirmed the course repo is the only project material; review of the wording pending | Assumed a full FR list existed somewhere and told us to ask the instructor; the brief has only the block lines |
+| 2026-12-06 | Claude Code (Claude Opus 5.5) | First VibeHub build: fixed the image scan and port findings | Toprak chose to fix all findings; pip removed from the runtime image, port changed to 8080 | Left pip in the runtime image, so its bundled urllib3, msgpack and setuptools failed VibeHub's image scan; it also exposed port 8000 while the VibeHub service expects 8080 |
