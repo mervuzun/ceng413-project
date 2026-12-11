@@ -17,7 +17,7 @@
     <thead><tr><th>Sprint</th><th>Dates</th><th class="num">Requirements</th><th>State</th><th></th></tr></thead>
     <tbody>
     {% for sprint in sprints %}
-      <tr>
+      <tr class="row-link">
         <td><a class="title-link" href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a>{% if sprint.goal %}<span class="sub">{{ sprint.goal | truncate(90) }}</span>{% endif %}</td>
         <td class="muted nowrap">{{ sprint.start_date }} → {{ sprint.end_date }}</td>
         <td class="num">{{ sprint.requirements | length }}</td>
