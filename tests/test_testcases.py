@@ -1,5 +1,10 @@
 """Test cases, steps and requirement links (FR-09..13) through the real HTTP routes."""
 
+from sqlalchemy import func, select
+
+from app.db import SessionLocal
+from app.execution.models import StepResult, TestRun
+from app.testcases.models import TestCase, TestStep, requirement_test_cases
 from helpers import (
     add_member,
     add_step,
@@ -193,3 +198,80 @@ def test_archived_project_test_cases_are_read_only(client):
 def test_unknown_test_case_is_404(client):
     assert client.get("/testcases/999").status_code == 404
     assert client.get("/steps/999/edit").status_code == 404
+    assert client.post("/testcases/999/delete").status_code == 404
+
+
+# --- Deleting a test case ---------------------------------------------------------------
+
+
+def rows_of_case(case_id) -> dict:
+    """How many rows of each kind still belong to the test case."""
+    with SessionLocal() as session:
+        run_ids = select(TestRun.id).where(TestRun.test_case_id == case_id)
+        return {
+            "case": session.get(TestCase, case_id) is not None,
+            "steps": session.scalar(select(func.count()).where(TestStep.test_case_id == case_id)),
+            "runs": session.scalar(select(func.count()).where(TestRun.test_case_id == case_id)),
+            "results": session.scalar(select(func.count()).where(StepResult.run_id.in_(run_ids))),
+            "links": session.scalar(
+                select(func.count()).select_from(requirement_test_cases).where(requirement_test_cases.c.test_case_id == case_id)
+            ),
+        }
+
+
+def linked_run_case(pm, project):
+    """A test case with 2 steps, a link to a requirement and one run, made by the PM."""
+    requirement = new_requirement(pm, project, new_epic(pm, project))
+    case = new_case(pm, project, steps=2)
+    link(pm, case, requirement)
+    assert run(pm, case, ["passed", "failed"]).status_code == 303
+    return requirement, case
+
+
+def test_qa_analyst_deletes_a_test_case_with_its_steps_runs_and_links(client, browser):
+    project = new_project(client)
+    requirement, case = linked_run_case(client, project)
+    assert rows_of_case(case) == {"case": True, "steps": 2, "runs": 1, "results": 2, "links": 1}
+    qa = browser("cem", "Cem Tester")
+    add_member(client, project, "cem", "qa")
+
+    response = qa.post(f"/testcases/{case}/delete", follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == f"/projects/{project}/testcases"
+    assert rows_of_case(case) == {"case": False, "steps": 0, "runs": 0, "results": 0, "links": 0}
+    assert client.get(f"/testcases/{case}").status_code == 404
+    assert client.get(f"/requirements/{requirement}").status_code == 200  # the requirement stays
+
+
+def test_project_manager_deletes_a_test_case(client):
+    project = new_project(client)
+    _, case = linked_run_case(client, project)
+    assert client.post(f"/testcases/{case}/delete", follow_redirects=False).status_code == 303
+    assert rows_of_case(case)["case"] is False
+
+
+def test_business_analyst_and_outsider_cannot_delete_a_test_case(client, browser):
+    project = new_project(client)
+    _, case = linked_run_case(client, project)
+    analyst, outsider = browser("bora", "Bora Analyst"), browser("deniz", "Deniz Outsider")
+    add_member(client, project, "bora", "analyst")
+    assert analyst.post(f"/testcases/{case}/delete").status_code == 403
+    response = outsider.post(f"/testcases/{case}/delete")
+    assert response.status_code == 403 and "not a member" in response.text
+    assert rows_of_case(case) == {"case": True, "steps": 2, "runs": 1, "results": 2, "links": 1}
+
+
+def test_test_case_of_an_archived_project_cannot_be_deleted(client):
+    project = new_project(client)
+    case = new_case(client, project, steps=1)
+    client.post(f"/projects/{project}/archive")
+    assert client.post(f"/testcases/{case}/delete").status_code == 409
+    assert rows_of_case(case)["case"] is True
+
+
+def test_delete_button_only_for_roles_that_change_tests(client, browser):
+    project = new_project(client)
+    case = new_case(client, project, steps=0)
+    analyst = browser("bora", "Bora Analyst")
+    add_member(client, project, "bora", "analyst")
+    assert f"/testcases/{case}/delete" in client.get(f"/testcases/{case}").text
+    assert f"/testcases/{case}/delete" not in analyst.get(f"/testcases/{case}").text

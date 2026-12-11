@@ -203,6 +203,20 @@ def copy_case(session: SessionDep, user: CurrentUser, case_id: int):
     return redirect_to(f"/testcases/{copy.id}")
 
 
+@router.post("/testcases/{case_id}/delete")
+def delete_case(session: SessionDep, user: CurrentUser, case_id: int):
+    """Delete a test case with its steps, runs (and their step results) and requirement links.
+
+    The requirements stay; their status is computed again on the next page load.
+    """
+    case = get_case_or_404(session, case_id)
+    editable(session, case, user)
+    project_id = case.project_id
+    session.delete(case)
+    session.commit()
+    return redirect_to(f"/projects/{project_id}/testcases")
+
+
 # --- Links to requirements --------------------------------------------------------
 
 

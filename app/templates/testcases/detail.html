@@ -16,6 +16,10 @@
       <form class="inline" method="post" action="/testcases/{{ case.id }}/copy">
         <button class="secondary" type="submit">Copy</button>
       </form>
+      <form class="inline" method="post" action="/testcases/{{ case.id }}/delete"
+            onsubmit="return confirm('Delete {{ case.key }}? Its steps, requirement links and run history are deleted too. This cannot be undone.')">
+        <button class="danger" type="submit">Delete</button>
+      </form>
     {% endif %}
   </div>
 </div>

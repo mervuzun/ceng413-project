@@ -84,7 +84,7 @@ Bilinen sınırlar (sunumda sorulursa):
 
 - Şifre sıfırlama yok (e-posta gönderimi yok); şifresini unutan yeni hesap açar ve PM onu projeye ekler.
 - Kullanıcı adı ve ad sonradan değiştirilemiyor.
-- Test case ve sprint silinemiyor; hiçbir FR silme istemiyor. Gereksinim (OPT-1 örneği için) ve adım silinebilir.
+- Sprint silinemiyor; hiçbir FR silme istemiyor. Gereksinim (OPT-1 örneği için), test case (adımları, koşturmaları ve bağlantılarıyla birlikte) ve adım silinebilir.
 - OPT-1'den önce açılan projelerin üyesi yok, kimse görmüyor. Canlıda bu durumda tek proje, arşivlediğimiz smoke test projesi.
 - Saatler UTC gösteriliyor.
 

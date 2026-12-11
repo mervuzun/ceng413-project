@@ -130,6 +130,26 @@ def test_requirement_page_lists_tests_with_latest_result(client, browser):
     assert "badge status-failed" in page
 
 
+def test_deleting_a_test_case_recomputes_requirement_and_board(client):
+    """Status is not stored: after a delete the next page load uses only the tests left."""
+    project, requirement, case, sprint = setup_linked(client, steps=1)
+    second = new_case(client, project, "Sign in with a wrong password", steps=1)
+    link(client, second, requirement)
+    run(client, case, ["passed"])
+    run(client, second, ["failed"])
+    assert board_count(client, sprint, "failed") == 1
+
+    client.post(f"/testcases/{second}/delete")  # the failed test goes, the passed one is left
+    page = client.get(f"/requirements/{requirement}").text
+    assert 'User signs in <span class="badge status-verified">verified</span></h2>' in page
+    assert board_count(client, sprint, "failed") == 0 and board_count(client, sprint, "verified") == 1
+
+    client.post(f"/testcases/{case}/delete")  # no tests left: waiting for tests again
+    page = client.get(f"/requirements/{requirement}").text
+    assert 'User signs in <span class="badge status-waiting">waiting</span></h2>' in page
+    assert board_count(client, sprint, "waiting") == 1
+
+
 def test_filter_requirements_by_status(client):
     project, requirement, case, _ = setup_linked(client, steps=1)
     new_requirement(client, project, new_epic(client, project, "Reports"), "Export a report")

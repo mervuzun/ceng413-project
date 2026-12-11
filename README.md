@@ -40,7 +40,7 @@ where it is implemented and tested, so a change to a requirement shows what to t
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-09 | QA analyst creates and edits a test case (title, preconditions). Requirements can be linked already in the create form (optional). | Done | `app/testcases/`, `tests/test_testcases.py` |
+| FR-09 | QA analyst creates and edits a test case (title, preconditions). Requirements can be linked already in the create form (optional). A test case can also be deleted, with its steps, runs and links. | Done | `app/testcases/`, `tests/test_testcases.py` |
 | FR-10 | QA analyst links a test case to one or more requirements and can remove a link. Links can also be made while creating the test case. | Done | same |
 | FR-11 | QA analyst adds steps to a test case, each with an action and an expected result. | Done | same |
 | FR-12 | QA analyst edits, deletes and reorders steps; the order is kept. | Done | same |
@@ -84,7 +84,7 @@ manager and adds the others on the project's Members tab, each with one role:
 |---|---|---|
 | Project manager | Everything: project, epics, sprints, members, and all the work below | nothing |
 | Business analyst | Requirements (create, edit, delete) | test cases, runs, epics, sprints, members |
-| QA analyst | Test cases, steps, links to requirements, copies, test runs | requirements, epics, sprints, members |
+| QA analyst | Test cases (create, edit, delete), steps, links to requirements, copies, test runs | requirements, epics, sprints, members |
 
 Every member can see every page of the project; users who are not members get 403 and do
 not see it in their list. Pages show only the buttons the role can use, and the server checks

@@ -116,7 +116,8 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 
 - No password reset (no email), no site admin. Roles are per project: whoever creates a
   project is its PM, and a project always keeps at least one PM.
-- Test cases and sprints cannot be deleted; requirements (the OPT-1 example) and steps can.
+- Sprints cannot be deleted; requirements (the OPT-1 example), test cases (with their steps,
+  runs and links) and steps can.
 - Projects created before OPT-1 have no members, so nobody sees them. On the live site that
   is only the archived smoke-test project.
 

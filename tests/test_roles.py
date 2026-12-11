@@ -89,9 +89,11 @@ def test_only_qa_and_pm_change_test_cases(team):
     assert post(analyst, f"/testcases/{case}/copy").status_code == 403
     assert post(analyst, f"/steps/{step_ids(case)[0]}/delete").status_code == 403
     assert post(analyst, f"/testcases/{case}/requirements/{team['requirement']}/remove").status_code == 403
+    assert post(analyst, f"/testcases/{case}/delete").status_code == 403
 
     assert post(qa, f"/projects/{team['project']}/testcases", {"title": "New"}).status_code == 303
     assert post(qa, f"/testcases/{case}/steps", {"action": "a", "expected": "b"}).status_code == 303
+    assert post(qa, f"/testcases/{case}/delete").status_code == 303
 
 
 def test_only_qa_and_pm_run_tests(team):
