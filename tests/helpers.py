@@ -14,6 +14,23 @@ from app.projects.models import Epic
 from app.testcases.models import TestStep
 
 
+PASSWORD = "correct horse battery"
+
+
+def register(client, username, display_name, password=PASSWORD):
+    """Sign up through the form; the browser is then signed in as the new user."""
+    data = {"username": username, "display_name": display_name, "password": password, "confirm": password}
+    response = client.post("/register", data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text
+
+
+def add_member(client, project_id, username, role):
+    """The project manager (signed in on `client`) adds a user with a role: pm, analyst or qa."""
+    data = {"username": username, "role": role}
+    response = client.post(f"/projects/{project_id}/members", data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text
+
+
 def new_id(response) -> int:
     """The id at the end of a 303 redirect such as /requirements/7."""
     assert response.status_code == 303, response.text
@@ -79,11 +96,13 @@ def step_ids(case_id) -> list[int]:
         return list(session.scalars(query))
 
 
-def run(client, case_id, outcomes, by="Ayşe", actuals=None):
-    """Post a run; outcomes has one entry per step: "passed", "failed" or "" (not run)."""
+def run(client, case_id, outcomes, actuals=None):
+    """Post a run as the user signed in on `client`.
+
+    outcomes has one entry per step: "passed", "failed" or "" (not run).
+    """
     ids = step_ids(case_id)
     data = {
-        "executed_by": by,
         "step_id": [str(i) for i in ids],
         "outcome": list(outcomes),
         "actual": list(actuals or [""] * len(ids)),

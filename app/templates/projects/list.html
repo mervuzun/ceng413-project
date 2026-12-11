@@ -1,29 +1,38 @@
 {% extends "base.html" %}
 {% block title %}{{ "Archived projects" if archived else "Projects" }}{% endblock %}
 {% block content %}
-<h1>{{ "Archived projects" if archived else "Projects" }}</h1>
-<p>
-  <a class="button" href="/projects/new">New project</a>
-  {% if archived %}
-    <a class="button secondary" href="/projects">Show active projects</a>
-  {% else %}
-    <a class="button secondary" href="/projects?archived=true">Show archived projects</a>
-  {% endif %}
-</p>
-{% if projects %}
-<table>
-  <thead><tr><th>Name</th><th>Description</th><th>Epics</th></tr></thead>
-  <tbody>
-  {% for project in projects %}
-    <tr>
-      <td><a href="/projects/{{ project.id }}">{{ project.name }}</a></td>
-      <td class="muted">{{ project.description }}</td>
-      <td>{{ project.epics | length }}</td>
-    </tr>
+<div class="page-head">
+  <div>
+    <h1>{{ "Archived projects" if archived else "Projects" }}</h1>
+    <p class="subtitle">{{ "Archived projects are read-only until their project manager restores them." if archived else "The projects you are a member of, and your role in each." }}</p>
+  </div>
+  <div class="actions">
+    <nav class="segmented" aria-label="Which projects">
+      <a href="/projects"{% if not archived %} class="active" aria-current="page"{% endif %}>Active</a>
+      <a href="/projects?archived=true"{% if archived %} class="active" aria-current="page"{% endif %}>Archived</a>
+    </nav>
+    <a class="button" href="/projects/new">New project</a>
+  </div>
+</div>
+
+{% if rows %}
+<div class="project-grid">
+  {% for project, role in rows %}
+  {% set epic_count = project.epics | length %}
+  <a class="project-card" href="/projects/{{ project.id }}">
+    <span class="name">{{ project.name }}</span>
+    <span class="desc">{{ project.description or "No description." }}</span>
+    <span class="meta-row"><span class="badge role">{{ role }}</span><span>{{ epic_count }} epic{{ "" if epic_count == 1 else "s" }}</span></span>
+  </a>
   {% endfor %}
-  </tbody>
-</table>
+</div>
+{% elif archived %}
+<div class="empty"><strong>No archived projects</strong>Projects you archive show up here.</div>
 {% else %}
-<p class="muted">{{ "No archived projects." if archived else "No projects yet. Create the first one." }}</p>
+<div class="empty">
+  <strong>No projects yet</strong>
+  Create a project and you become its project manager. To join a team's project, ask its project manager to add you.
+  <div class="form-actions center"><a class="button" href="/projects/new">New project</a></div>
+</div>
 {% endif %}
 {% endblock %}

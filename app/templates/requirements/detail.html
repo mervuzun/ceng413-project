@@ -2,41 +2,68 @@
 {% block title %}{{ requirement.key }} · {{ requirement.title }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header, run_label, status_badge %}
-{{ project_header(project, "requirements") }}
+{{ project_header(project, "requirements", access) }}
+{% set explain = {
+  "verified": "Every linked test passed in its latest run.",
+  "failed": "A linked test failed in its latest run.",
+  "waiting": "Waiting for tests: none is linked yet, or a linked test has not fully run."} %}
 
-<h2>{{ requirement.key }}: {{ requirement.title }} {{ status_badge(status) }}</h2>
-<p class="muted">
-  Epic: {{ requirement.epic.title }} <span class="badge {{ requirement.epic.priority }}">{{ requirement.epic.priority }}</span>
-  {% if requirement.sprints %}
-    · Sprints:
-    {% for sprint in requirement.sprints %}<a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+<div class="page-head">
+  <div>
+    <h2>{{ requirement.key }}: {{ requirement.title }} {{ status_badge(status) }}</h2>
+    <p class="subtitle">Epic: {{ requirement.epic.title }} <span class="badge {{ requirement.epic.priority }}">{{ requirement.epic.priority }}</span></p>
+  </div>
+  {% if access.requirements %}
+  <div class="actions">
+    <a class="button secondary" href="/requirements/{{ requirement.id }}/edit">Edit</a>
+    <form class="inline" method="post" action="/requirements/{{ requirement.id }}/delete"
+          onsubmit="return confirm('Delete {{ requirement.key }}? Its links to test cases and sprints are removed too. The test cases stay.')">
+      <button class="danger" type="submit">Delete</button>
+    </form>
+  </div>
   {% endif %}
-</p>
-{% if not project.archived %}<a class="button secondary" href="/requirements/{{ requirement.id }}/edit">Edit</a>{% endif %}
-
-<div class="card">
-  <h3>Description</h3>
-  {% if requirement.description %}<p class="text">{{ requirement.description }}</p>{% else %}<p class="muted">No description.</p>{% endif %}
-  <h3>Acceptance criteria</h3>
-  <p class="text">{{ requirement.acceptance_criteria }}</p>
 </div>
 
-<h3>Linked test cases</h3>
-{% if cases %}
-<table>
-  <thead><tr><th>ID</th><th>Test case</th><th>Latest run</th><th>Result</th></tr></thead>
-  <tbody>
-  {% for case, case_status, run in cases %}
-    <tr>
-      <td>{{ case.key }}</td>
-      <td><a href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
-      <td class="muted">{{ run_label(run) }}</td>
-      <td>{{ status_badge(case_status) }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="muted">No test cases linked yet, so this requirement is waiting for tests. Link it from a test case's page.</p>
-{% endif %}
+<div class="layout">
+  <div>
+    <div class="card">
+      <p class="card-title">Description</p>
+      {% if requirement.description %}<p class="text">{{ requirement.description }}</p>{% else %}<p class="muted">No description.</p>{% endif %}
+      <p class="card-title spaced">Acceptance criteria</p>
+      <p class="text">{{ requirement.acceptance_criteria }}</p>
+    </div>
+
+    <div class="section-head"><h3>Linked test cases</h3></div>
+    {% if cases %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Test case</th><th>Latest run</th><th>Result</th></tr></thead>
+        <tbody>
+        {% for case, case_status, run in cases %}
+          <tr>
+            <td class="key">{{ case.key }}</td>
+            <td><a class="title-link" href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
+            <td class="muted">{{ run_label(run) }}</td>
+            <td>{{ status_badge(case_status) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><strong>No test cases linked</strong>QA links tests to this requirement from a test case's page.</div>
+    {% endif %}
+  </div>
+
+  <aside class="card">
+    <dl class="meta">
+      <dt>Status</dt>
+      <dd>{{ status_badge(status) }}<span class="sub">{{ explain[status] }}</span></dd>
+      <dt>Sprints</dt>
+      <dd>{% for sprint in requirement.sprints %}<a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a>{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Not in a sprint</span>{% endfor %}</dd>
+      <dt>Created</dt>
+      <dd>{{ requirement.created_at.strftime("%Y-%m-%d") }}</dd>
+    </dl>
+  </aside>
+</div>
 {% endblock %}

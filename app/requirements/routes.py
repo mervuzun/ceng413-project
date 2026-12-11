@@ -2,11 +2,15 @@
 
 The status on every page is derived from test results (app/execution/live_status.py);
 a requirement has no status column, so nobody can type one in (FR-21).
+Business analysts and project managers may change requirements; QA analysts get 403 (OPT-1).
 """
 
 from fastapi import APIRouter, Request
 from sqlalchemy.orm import Session
 
+from app.auth.access import Access, Action, project_access
+from app.auth.models import User
+from app.auth.sessions import CurrentUser
 from app.common import (
     FormText,
     SessionDep,
@@ -49,10 +53,22 @@ def validate_requirement(project: Project, values: dict) -> str | None:
     )
 
 
+def get_requirement_or_404(session: Session, requirement_id: int) -> Requirement:
+    return get_or_404(session, Requirement, requirement_id, "Requirement")
+
+
+def editable(session: Session, requirement: Requirement, user: User) -> Access:
+    """403 unless the user may change requirements; 409 if the project is archived."""
+    access = project_access(session, requirement.project, user, Action.EDIT_REQUIREMENTS)
+    ensure_not_archived(requirement.project)
+    return access
+
+
 def render_list(
     request: Request,
     session: Session,
     project: Project,
+    access: Access,
     *,
     epic_filter: str = "",
     status_filter: str = "",
@@ -62,15 +78,18 @@ def render_list(
 ):
     """The requirements tab: filters, the list with live statuses, and the add form."""
     rows = [(req, requirement_live_status(req)) for req in requirements_of_project(session, project.id)]
+    total = len(rows)
     if epic_filter:
         rows = [(req, status) for req, status in rows if str(req.epic_id) == epic_filter]
     if status_filter:
         rows = [(req, status) for req, status in rows if status == status_filter]
     context = {
         "project": project,
+        "access": access,
         "epics": project.epics_by_priority(),
         "statuses": list(RequirementStatus),
         "rows": rows,
+        "total": total,
         "epic_filter": epic_filter,
         "status_filter": status_filter,
         "values": values or {},
@@ -80,16 +99,20 @@ def render_list(
 
 
 @router.get("/projects/{project_id}/requirements")
-def list_requirements(request: Request, session: SessionDep, project_id: int, epic: str = "", status: str = ""):
+def list_requirements(
+    request: Request, session: SessionDep, user: CurrentUser, project_id: int, epic: str = "", status: str = ""
+):
     """FR-07: filter a project's requirements by epic and by (derived) status."""
     project = get_project_or_404(session, project_id)
-    return render_list(request, session, project, epic_filter=epic, status_filter=status)
+    access = project_access(session, project, user)
+    return render_list(request, session, project, access, epic_filter=epic, status_filter=status)
 
 
 @router.post("/projects/{project_id}/requirements")
 def create_requirement(
     request: Request,
     session: SessionDep,
+    user: CurrentUser,
     project_id: int,
     epic_id: FormText = "",
     title: FormText = "",
@@ -98,11 +121,12 @@ def create_requirement(
 ):
     """FR-05: a business analyst writes a requirement under an epic."""
     project = get_project_or_404(session, project_id)
+    access = project_access(session, project, user, Action.EDIT_REQUIREMENTS)
     ensure_not_archived(project)
     values = form_values(epic_id, title, description, acceptance_criteria)
     error = validate_requirement(project, values)
     if error:
-        return render_list(request, session, project, values=values, error=error, status_code=400)
+        return render_list(request, session, project, access, values=values, error=error, status_code=400)
     requirement = Requirement(
         epic=find_epic(project, values["epic_id"]),
         title=values["title"],
@@ -115,12 +139,13 @@ def create_requirement(
 
 
 @router.get("/requirements/{requirement_id}")
-def requirement_detail(request: Request, session: SessionDep, requirement_id: int):
+def requirement_detail(request: Request, session: SessionDep, user: CurrentUser, requirement_id: int):
     """FR-08: the requirement with its linked test cases and each one's latest result."""
-    requirement = get_or_404(session, Requirement, requirement_id, "Requirement")
+    requirement = get_requirement_or_404(session, requirement_id)
     cases = [(case, case_live_status(case), latest_run(case)) for case in requirement.test_cases]
     context = {
         "project": requirement.project,
+        "access": project_access(session, requirement.project, user),
         "requirement": requirement,
         "status": requirement_live_status(requirement),
         "cases": cases,
@@ -139,9 +164,9 @@ def render_form(request: Request, requirement: Requirement, values: dict, error:
 
 
 @router.get("/requirements/{requirement_id}/edit")
-def edit_requirement_form(request: Request, session: SessionDep, requirement_id: int):
-    requirement = get_or_404(session, Requirement, requirement_id, "Requirement")
-    ensure_not_archived(requirement.project)
+def edit_requirement_form(request: Request, session: SessionDep, user: CurrentUser, requirement_id: int):
+    requirement = get_requirement_or_404(session, requirement_id)
+    editable(session, requirement, user)
     values = form_values(
         str(requirement.epic_id), requirement.title, requirement.description, requirement.acceptance_criteria
     )
@@ -152,6 +177,7 @@ def edit_requirement_form(request: Request, session: SessionDep, requirement_id:
 def update_requirement(
     request: Request,
     session: SessionDep,
+    user: CurrentUser,
     requirement_id: int,
     epic_id: FormText = "",
     title: FormText = "",
@@ -159,9 +185,9 @@ def update_requirement(
     acceptance_criteria: FormText = "",
 ):
     """FR-06: edit a requirement and its acceptance criteria; it may move to another epic."""
-    requirement = get_or_404(session, Requirement, requirement_id, "Requirement")
+    requirement = get_requirement_or_404(session, requirement_id)
+    editable(session, requirement, user)
     project = requirement.project
-    ensure_not_archived(project)
     values = form_values(epic_id, title, description, acceptance_criteria)
     error = validate_requirement(project, values)
     if error:
@@ -172,3 +198,17 @@ def update_requirement(
     requirement.acceptance_criteria = values["acceptance_criteria"]
     session.commit()
     return redirect_to(f"/requirements/{requirement.id}")
+
+
+@router.post("/requirements/{requirement_id}/delete")
+def delete_requirement(session: SessionDep, user: CurrentUser, requirement_id: int):
+    """OPT-1 example from the brief: a QA analyst may not delete a requirement (403).
+
+    Its links to test cases and sprints go with it; the test cases themselves stay.
+    """
+    requirement = get_requirement_or_404(session, requirement_id)
+    editable(session, requirement, user)
+    project_id = requirement.project.id
+    session.delete(requirement)
+    session.commit()
+    return redirect_to(f"/projects/{project_id}/requirements")

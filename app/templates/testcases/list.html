@@ -2,38 +2,49 @@
 {% block title %}Test cases · {{ project.name }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header, status_badge %}
-{{ project_header(project, "testcases") }}
+{{ project_header(project, "testcases", access) }}
+
+<div class="section-head">
+  <div>
+    <h2>Test cases</h2>
+    <p class="subtitle">The status of each test is decided by its latest run.</p>
+  </div>
+</div>
 
 {% if rows %}
-<table>
-  <thead><tr><th>ID</th><th>Test case</th><th>Steps</th><th>Requirements</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for case, status in rows %}
-    <tr>
-      <td>{{ case.key }}</td>
-      <td><a href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
-      <td>{{ case.steps | length }}</td>
-      <td class="muted">
-        {% for requirement in case.requirements %}{{ requirement.key }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}
-      </td>
-      <td>{{ status_badge(status) }}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Test case</th><th class="num">Steps</th><th class="num">Runs</th><th>Requirements</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for case, status in rows %}
+      <tr>
+        <td class="key">{{ case.key }}</td>
+        <td><a class="title-link" href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
+        <td class="num">{{ case.steps | length }}</td>
+        <td class="num">{{ case.runs | length }}</td>
+        <td class="muted">{% for requirement in case.requirements %}{{ requirement.key }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</td>
+        <td>{{ status_badge(status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
-<p class="muted">No test cases yet.</p>
+<div class="empty"><strong>No test cases yet</strong>{{ "Write the first one below." if access.tests else "QA analysts write the test cases." }}</div>
 {% endif %}
 
-{% if not project.archived %}
-<form class="card" method="post" action="/projects/{{ project.id }}/testcases">
-  <h3>Add test case</h3>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label for="title">Title</label>
-  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
-  <label for="preconditions">Preconditions</label>
-  <textarea id="preconditions" name="preconditions">{{ values.preconditions or '' }}</textarea>
-  <button type="submit">Add test case</button>
-</form>
+{% if access.tests %}
+<details class="card"{% if error or not rows %} open{% endif %}>
+  <summary>Add test case</summary>
+  <form method="post" action="/projects/{{ project.id }}/testcases">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+    <label for="preconditions">Preconditions</label>
+    <textarea id="preconditions" name="preconditions" rows="3">{{ values.preconditions or '' }}</textarea>
+    <p class="hint">What must be true before the first step, e.g. "A user with a known password exists".</p>
+    <div class="form-actions"><button type="submit">Add test case</button></div>
+  </form>
+</details>
 {% endif %}
 {% endblock %}

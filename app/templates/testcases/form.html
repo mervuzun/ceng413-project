@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Edit {{ case.key }}{% endblock %}
 {% block content %}
-<p><a href="/testcases/{{ case.id }}">&larr; {{ case.key }}</a></p>
-<h1>Edit {{ case.key }}</h1>
-<form class="card" method="post" action="/testcases/{{ case.id }}/edit">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/projects">Projects</a><span>/</span><a href="/projects/{{ case.project.id }}/testcases">{{ case.project.name }}</a><span>/</span><a href="/testcases/{{ case.id }}">{{ case.key }}</a><span>/</span>Edit</nav>
+<div class="page-head"><div><h1>Edit {{ case.key }}</h1></div></div>
+<form class="card narrow" method="post" action="/testcases/{{ case.id }}/edit">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <label for="title">Title</label>
   <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
   <label for="preconditions">Preconditions</label>
-  <textarea id="preconditions" name="preconditions">{{ values.preconditions or '' }}</textarea>
-  <button type="submit">Save</button>
-  <a class="button secondary" href="/testcases/{{ case.id }}">Cancel</a>
+  <textarea id="preconditions" name="preconditions" rows="4">{{ values.preconditions or '' }}</textarea>
+  <div class="form-actions">
+    <button type="submit">Save</button>
+    <a class="button secondary" href="/testcases/{{ case.id }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

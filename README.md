@@ -7,8 +7,9 @@ status. Deployed on VibeHub.
 
 Stack: Python 3.13, FastAPI, SQLAlchemy, PostgreSQL (VibeHub component), Jinja2 pages, pytest.
 
-All 24 required features (FR-01..24) are implemented and tested. Where the team stands and
-what is left to do (in Turkish, for the group): [`docs/ILERLEME.md`](docs/ILERLEME.md).
+All 24 required features (FR-01..24) and the optional OPT-1 (sign-in and a role per project)
+are implemented and tested. Where the team stands and what is left to do (in Turkish, for the
+group): [`docs/ILERLEME.md`](docs/ILERLEME.md).
 
 ## Functional requirements (FR-01..24)
 
@@ -68,11 +69,28 @@ where it is implemented and tested, so a change to a requirement shows what to t
 
 ### Optional (after the required part works)
 
-| ID | Feature |
-|---|---|
-| OPT-1 | Login and a role per project; for example a QA analyst cannot delete a requirement, and the server answers 403. |
-| OPT-2 | Evidence attachments on test results, with size and type limits, stored so they survive a restart (object storage). |
-| OPT-3 | AI suggestions (priority, draft test cases, sprint summary) that the user accepts or rejects; our own API key, never in the code. |
+| ID | Feature | Status | Code / tests |
+|---|---|---|---|
+| OPT-1 | Login and a role per project; for example a QA analyst cannot delete a requirement, and the server answers 403. | Done | `app/auth/`, `tests/test_auth.py`, `tests/test_roles.py` |
+| OPT-2 | Evidence attachments on test results, with size and type limits, stored so they survive a restart (object storage). | Not started | |
+| OPT-3 | AI suggestions (priority, draft test cases, sprint summary) that the user accepts or rejects; our own API key, never in the code. | Not started | |
+
+## Roles (OPT-1)
+
+Everyone signs up with a username and password. Whoever creates a project is its project
+manager and adds the others on the project's Members tab, each with one role:
+
+| Role | Can change | Gets 403 for |
+|---|---|---|
+| Project manager | Everything: project, epics, sprints, members, and all the work below | nothing |
+| Business analyst | Requirements (create, edit, delete) | test cases, runs, epics, sprints, members |
+| QA analyst | Test cases, steps, links to requirements, copies, test runs | requirements, epics, sprints, members |
+
+Every member can see every page of the project; users who are not members get 403 and do
+not see it in their list. Pages show only the buttons the role can use, and the server checks
+again on every request, so a hand-made request gets 403 too
+(`tests/test_roles.py::test_qa_analyst_cannot_delete_a_requirement` is the brief's example).
+The rules are in one place: `app/auth/access.py`.
 
 ## Run locally
 
@@ -94,17 +112,21 @@ python -m pip install --require-hashes -r requirements.txt -r requirements-dev.t
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. Without `DATABASE_URL` the app uses a SQLite file in the
-system temp folder (`ceng413-tracker.db`); the page footer shows which database is in use.
+Open http://127.0.0.1:8000, create an account, then a project. Without `DATABASE_URL` the
+app uses a SQLite file in the system temp folder (`ceng413-tracker.db`); the page footer
+shows which database is in use.
 
 ## Pages
 
-Every page of a project has tabs for epics, requirements, test cases, sprints and traceability.
+Every page needs a signed-in user. Every page of a project has tabs for the overview,
+requirements, test cases, sprints, traceability and members.
 
 | Page | URL | FR |
 |---|---|---|
-| Projects (active or archived) | `/projects` | 01–03 |
-| Project with its epics | `/projects/{id}` | 04 |
+| Sign in, create an account | `/login`, `/register` | OPT-1 |
+| My projects (active or archived), with my role in each | `/projects` | 01–03 |
+| Project overview: status numbers, progress, epics | `/projects/{id}` | 04, 21 |
+| Members and roles | `/projects/{id}/members` | OPT-1 |
 | Requirements: filter by epic or status, add | `/projects/{id}/requirements` | 05, 07 |
 | Requirement with its linked tests | `/requirements/{id}` | 06, 08 |
 | Test cases | `/projects/{id}/testcases` | 09 |
@@ -170,6 +192,7 @@ app/
   config.py        settings from environment variables
   db.py            engine, sessions, Base for all models, TITLE_MAX, utc_now
   common.py        helpers all routes share: session, form checks, 404 and 409, redirect
+  auth/            OPT-1: users, sign-in sessions, members; access.py decides who may do what
   status.py        derived status rules (pure functions, no database)
   web.py           shared templates
   projects/        block 1: projects and epics
@@ -192,6 +215,9 @@ Copy the pattern of an existing block, for example `app/sprints/`:
 2. `app/<block>/routes.py`: an `APIRouter`. GET shows a page; POST validates, saves, and
    redirects (303), or shows the form again with an error (400). Use the helpers in
    `app/common.py` (`get_or_404`, `ensure_not_archived`, `validate_title`, `redirect_to`).
+   Every route takes `user: CurrentUser` (sign-in required) and calls
+   `project_access(session, project, user, Action...)` from `app/auth/access.py` before it
+   changes anything; pass the returned `access` to the page so it shows only usable buttons.
 3. In `app/main.py`: import the models module (so its tables get created) and
    `app.include_router(...)`.
 4. `app/templates/<block>/`: pages that extend `base.html`. `_macros.html` has the project
@@ -235,10 +261,26 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
   record of what was delivered and cannot change (409).
 - **A copied test case has no runs**: it gets the steps and requirement links, and its
   status starts as `not_run`.
-- **Blocks 2–5 added tables only.** The `projects` and `epics` tables did not change, so the
-  existing VibeHub database needed no migration for them.
+- **Blocks 2–5 and OPT-1 added tables only** (`users`, `login_sessions`, `project_members` for
+  OPT-1). No existing table changed, so the VibeHub database needed no migration.
+- **Sign-in sessions live in the database** (`login_sessions`), not in process memory or a
+  signed cookie: any pod can serve any request, a restart signs nobody out, signing out ends
+  the session on the server, and no extra secret needs to be configured. The cookie holds a
+  random 256-bit token; the database keeps only its SHA-256 hash. The cookie is `HttpOnly`,
+  `SameSite=Lax`, and `Secure` when the site runs on HTTPS. Sessions last 7 days.
+- **Passwords are hashed with scrypt** from Python's standard library (random salt per
+  password, cost settings stored in each hash), so OPT-1 added no dependency. A wrong
+  username and a wrong password get the same message and take the same time.
+- **Cross-site form posts are refused** (403) when the browser's `Origin` header names
+  another site; together with `SameSite=Lax` this stops CSRF without hidden form tokens.
+- **Who ran a test comes from the login.** The run form no longer has a "run by" field, so
+  nobody can record a run in someone else's name.
+- **A project keeps at least one project manager**: the last one cannot be removed or demoted.
+- **Projects created before OPT-1 have no members**, so nobody sees them. The only such project
+  on VibeHub was the archived smoke-test project.
 - **Server-rendered pages** (Jinja2 forms), no JavaScript framework: less code to explain,
-  and Jinja2 autoescaping blocks HTML injection.
+  and Jinja2 autoescaping blocks HTML injection. One stylesheet in `base.html` (colour and
+  spacing variables at the top) styles every page.
 - **Archived projects are read-only** until restored (the server answers 409).
 - **Pinned base image** `python:3.13.18-slim-trixie`, Debian security updates applied at
   build time (refreshed by changing the date line in the Dockerfile, see Deploying on
@@ -260,3 +302,4 @@ which tool, for what task, what we changed, and one mistake it made.
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | First VibeHub build: fixed the image scan and port findings | Toprak chose to fix all findings; pip removed from the runtime image, port changed to 8080 | Left pip in the runtime image, so its bundled urllib3, msgpack and setuptools failed VibeHub's image scan; it also exposed port 8000 while the VibeHub service expects 8080 |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | First build from `main`: fixed the libc image scan finding | Toprak chose to fix it; a dated line in the Dockerfile now forces fresh Debian updates | Said a plain rebuild would pick up new Debian fixes through `apt-get upgrade`; VibeHub reused the cached layer from 2026-12-06, so the old libc stayed and the scan blocked the build |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Blocks 2–5 (FR-05..24): requirements, test cases, sprints, runs, live status, board, history, traceability; tests; `docs/ILERLEME.md` | Toprak asked for all remaining blocks so the group can split them for the presentation; each member's review of their block is pending | When a project had no epics, the requirements page showed only a hint, so a rejected form returned 400 without any error message. A test caught it; the hint now shows the error too |
+| 2026-12-11 | Claude Code (Claude Opus 5.5) | OPT-1 (sign-in, sessions, roles per project, Members tab, requirement delete) and a new look for every page; tests | Toprak asked for OPT-1 and a professional interface; the group's review is pending | The active tab's underline used a -1px margin inside a tab bar that scrolls sideways, so every project page showed a small vertical scroll arrow. The browser check caught it; the bar now draws its base line inside itself |

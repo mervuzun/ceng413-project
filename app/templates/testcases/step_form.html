@@ -1,15 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Edit step {{ step.position }}{% endblock %}
 {% block content %}
-<p><a href="/testcases/{{ step.test_case_id }}">&larr; {{ step.test_case.key }}: {{ step.test_case.title }}</a></p>
-<h1>Edit step {{ step.position }}</h1>
-<form class="card" method="post" action="/steps/{{ step.id }}/edit">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/projects">Projects</a><span>/</span><a href="/projects/{{ step.test_case.project.id }}/testcases">{{ step.test_case.project.name }}</a><span>/</span><a href="/testcases/{{ step.test_case_id }}">{{ step.test_case.key }}</a><span>/</span>Step {{ step.position }}</nav>
+<div class="page-head">
+  <div>
+    <h1>Edit step {{ step.position }}</h1>
+    <p class="subtitle">Of {{ step.test_case.key }}: {{ step.test_case.title }}. Past runs keep the text they were run with.</p>
+  </div>
+</div>
+<form class="card narrow" method="post" action="/steps/{{ step.id }}/edit">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <label for="action">Action</label>
-  <textarea id="action" name="action" required>{{ values.action or '' }}</textarea>
+  <textarea id="action" name="action" rows="3" required>{{ values.action or '' }}</textarea>
   <label for="expected">Expected result</label>
-  <textarea id="expected" name="expected" required>{{ values.expected or '' }}</textarea>
-  <button type="submit">Save</button>
-  <a class="button secondary" href="/testcases/{{ step.test_case_id }}">Cancel</a>
+  <textarea id="expected" name="expected" rows="3" required>{{ values.expected or '' }}</textarea>
+  <div class="form-actions">
+    <button type="submit">Save</button>
+    <a class="button secondary" href="/testcases/{{ step.test_case_id }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

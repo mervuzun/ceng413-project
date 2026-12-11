@@ -2,40 +2,61 @@
 {% block title %}Sprints · {{ project.name }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header, status_badge %}
-{{ project_header(project, "sprints") }}
+{{ project_header(project, "sprints", access) }}
+
+<div class="section-head">
+  <div>
+    <h2>Sprints</h2>
+    <p class="subtitle">Planned, then active, then closed. A closed sprint is a record and cannot change.</p>
+  </div>
+</div>
 
 {% if sprints %}
-<table>
-  <thead><tr><th>Sprint</th><th>Dates</th><th>Requirements</th><th>State</th><th></th></tr></thead>
-  <tbody>
-  {% for sprint in sprints %}
-    <tr>
-      <td><a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a></td>
-      <td class="muted">{{ sprint.start_date }} → {{ sprint.end_date }}</td>
-      <td>{{ sprint.requirements | length }}</td>
-      <td>{{ status_badge(sprint.state) }}</td>
-      <td><a href="/sprints/{{ sprint.id }}/board">Board</a></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Sprint</th><th>Dates</th><th class="num">Requirements</th><th>State</th><th></th></tr></thead>
+    <tbody>
+    {% for sprint in sprints %}
+      <tr>
+        <td><a class="title-link" href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a>{% if sprint.goal %}<span class="sub">{{ sprint.goal | truncate(90) }}</span>{% endif %}</td>
+        <td class="muted nowrap">{{ sprint.start_date }} → {{ sprint.end_date }}</td>
+        <td class="num">{{ sprint.requirements | length }}</td>
+        <td>{{ status_badge(sprint.state) }}</td>
+        <td class="row-actions"><a class="button secondary small" href="/sprints/{{ sprint.id }}/board">Board</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
-<p class="muted">No sprints yet.</p>
+<div class="empty"><strong>No sprints yet</strong>{{ "Plan the first one below." if access.manage else "The project manager plans the sprints." }}</div>
 {% endif %}
 
-{% if not project.archived %}
-<form class="card" method="post" action="/projects/{{ project.id }}/sprints">
-  <h3>Add sprint</h3>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label for="name">Name</label>
-  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
-  <label for="goal">Goal</label>
-  <textarea id="goal" name="goal">{{ values.goal or '' }}</textarea>
-  <label for="start_date">Start date</label>
-  <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
-  <label for="end_date">End date</label>
-  <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
-  <button type="submit">Add sprint</button>
-</form>
+{% if access.manage %}
+<details class="card"{% if error or not sprints %} open{% endif %}>
+  <summary>Add sprint</summary>
+  <form method="post" action="/projects/{{ project.id }}/sprints">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <div class="form-grid">
+      <div class="full">
+        <label for="name">Name</label>
+        <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+      </div>
+      <div>
+        <label for="start_date">Start date</label>
+        <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
+      </div>
+      <div>
+        <label for="end_date">End date</label>
+        <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
+      </div>
+      <div class="full">
+        <label for="goal">Goal</label>
+        <textarea id="goal" name="goal" rows="3">{{ values.goal or '' }}</textarea>
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Add sprint</button></div>
+  </form>
+</details>
 {% endif %}
 {% endblock %}

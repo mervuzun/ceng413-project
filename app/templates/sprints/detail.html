@@ -2,61 +2,71 @@
 {% block title %}{{ sprint.name }} · {{ project.name }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header, status_badge %}
-{{ project_header(project, "sprints") }}
-{% set editable = not project.archived and sprint.state != "closed" %}
+{{ project_header(project, "sprints", access) }}
 
-<h2>{{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
-<p class="muted">{{ sprint.start_date }} → {{ sprint.end_date }}</p>
-{% if sprint.goal %}<p class="text">{{ sprint.goal }}</p>{% endif %}
-<div>
-  <a class="button" href="/sprints/{{ sprint.id }}/board">Sprint board</a>
-  {% if editable %}
-    <a class="button secondary" href="/sprints/{{ sprint.id }}/edit">Edit</a>
-    <form class="inline" method="post" action="/sprints/{{ sprint.id }}/advance">
-      <button class="secondary" type="submit">{{ "Start sprint" if sprint.state == "planned" else "Close sprint" }}</button>
-    </form>
-  {% endif %}
+<div class="page-head">
+  <div>
+    <h2>{{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
+    <p class="subtitle">{{ sprint.start_date }} → {{ sprint.end_date }} · {{ rows | length }} requirement{{ "" if rows | length == 1 else "s" }}</p>
+  </div>
+  <div class="actions">
+    <a class="button" href="/sprints/{{ sprint.id }}/board">Sprint board</a>
+    {% if editable %}
+      <a class="button secondary" href="/sprints/{{ sprint.id }}/edit">Edit</a>
+      <form class="inline" method="post" action="/sprints/{{ sprint.id }}/advance"
+            {% if sprint.state == "active" %}onsubmit="return confirm('Close this sprint? A closed sprint can no longer change.')"{% endif %}>
+        <button class="secondary" type="submit">{{ "Start sprint" if sprint.state == "planned" else "Close sprint" }}</button>
+      </form>
+    {% endif %}
+  </div>
 </div>
-{% if sprint.state == "closed" %}<p class="muted">This sprint is closed and can no longer change.</p>{% endif %}
+{% if sprint.state == "closed" %}<div class="notice">This sprint is closed and can no longer change.</div>{% endif %}
+{% if sprint.goal %}<div class="card"><p class="card-title">Goal</p><p class="text">{{ sprint.goal }}</p></div>{% endif %}
 
-<h3>Requirements in this sprint</h3>
+<div class="section-head"><h3>Requirements in this sprint</h3></div>
 {% if rows %}
-<table>
-  <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Status</th><th></th></tr></thead>
-  <tbody>
-  {% for requirement, status in rows %}
-    <tr>
-      <td>{{ requirement.key }}</td>
-      <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
-      <td class="muted">{{ requirement.epic.title }}</td>
-      <td>{{ status_badge(status) }}</td>
-      <td>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Status</th>{% if editable %}<th></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for requirement, status in rows %}
+      <tr>
+        <td class="key">{{ requirement.key }}</td>
+        <td><a class="title-link" href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+        <td class="muted">{{ requirement.epic.title }}</td>
+        <td>{{ status_badge(status) }}</td>
         {% if editable %}
-        <form class="inline" method="post" action="/sprints/{{ sprint.id }}/requirements/{{ requirement.id }}/remove">
-          <button class="secondary" type="submit">Remove</button>
-        </form>
+        <td class="row-actions">
+          <form class="inline" method="post" action="/sprints/{{ sprint.id }}/requirements/{{ requirement.id }}/remove">
+            <button class="secondary small" type="submit">Remove</button>
+          </form>
+        </td>
         {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
-<p class="muted">No requirements in this sprint yet.</p>
+<div class="empty"><strong>No requirements in this sprint yet</strong>{{ "Add them below." if editable else "The project manager plans what goes into the sprint." }}</div>
 {% endif %}
 
 {% if editable %}
-<form class="card" method="post" action="/sprints/{{ sprint.id }}/requirements">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="card">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if addable %}
-    <label for="requirement_id">Add requirement</label>
-    <select id="requirement_id" name="requirement_id">
-      {% for requirement in addable %}<option value="{{ requirement.id }}">{{ requirement.key }}: {{ requirement.title }}</option>{% endfor %}
-    </select>
+  <form class="inline-form" method="post" action="/sprints/{{ sprint.id }}/requirements">
+    <div>
+      <label for="requirement_id">Add requirement</label>
+      <select id="requirement_id" name="requirement_id">
+        {% for requirement in addable %}<option value="{{ requirement.id }}">{{ requirement.key }}: {{ requirement.title }}</option>{% endfor %}
+      </select>
+    </div>
     <button type="submit">Add to sprint</button>
+  </form>
   {% else %}
-    <p class="muted">Every requirement of this project is already in this sprint, or there are none yet.</p>
+  <p class="muted">Every requirement of this project is already in this sprint, or there are none yet.</p>
   {% endif %}
-</form>
+</div>
 {% endif %}
 {% endblock %}

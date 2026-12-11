@@ -3,6 +3,7 @@
 import re
 
 from helpers import (
+    add_member,
     add_step,
     add_to_sprint,
     link,
@@ -65,16 +66,29 @@ def test_steps_without_result_keep_the_requirement_waiting(client):
     assert board_count(client, sprint, "waiting") == 1
 
 
-def test_latest_run_decides_and_history_keeps_every_run(client):
-    _, requirement, case, sprint = setup_linked(client)
-    run(client, case, ["passed", "failed", "passed"], by="Ayşe")
-    run(client, case, ["passed", "passed", "passed"], by="Mehmet")
+def test_latest_run_decides_and_history_keeps_every_run(client, browser):
+    project, requirement, case, sprint = setup_linked(client)
+    mehmet = browser("mehmet", "Mehmet Kaya")
+    add_member(client, project, "mehmet", "qa")
+    run(client, case, ["passed", "failed", "passed"])
+    run(mehmet, case, ["passed", "passed", "passed"])
 
     assert board_count(client, sprint, "verified") == 1  # the newer run passed
     history = client.get(f"/testcases/{case}/runs").text
     assert "Run 1" in history and "Run 2" in history
     assert history.index("Run 2") < history.index("Run 1")  # newest first
-    assert "by Ayşe" in history and "by Mehmet" in history
+    assert "by Ayşe Demir" in history and "by Mehmet Kaya" in history
+
+
+def test_a_run_is_saved_under_the_signed_in_user(client):
+    """Who ran a test comes from the login; a name sent in the form is ignored."""
+    _, _, case, _ = setup_linked(client, steps=1)
+    ids = [str(i) for i in step_ids(case)]
+    data = {"executed_by": "Someone else", "step_id": ids, "outcome": ["passed"], "actual": [""]}
+    assert client.post(f"/testcases/{case}/runs", data=data, follow_redirects=False).status_code == 303
+
+    history = client.get(f"/testcases/{case}/runs").text
+    assert "by Ayşe Demir" in history and "Someone else" not in history
 
 
 def test_history_keeps_the_step_text_of_the_run(client):
@@ -100,17 +114,19 @@ def test_deleted_step_keeps_history_and_new_step_starts_empty(client):
     assert "Action 1" in history and "Old failure" in history  # the old run is unchanged
 
 
-def test_requirement_page_lists_tests_with_latest_result(client):
+def test_requirement_page_lists_tests_with_latest_result(client, browser):
     """FR-08: two linked tests, one passed and one failed, so the requirement failed."""
     project, requirement, case, _ = setup_linked(client, steps=1)
     second = new_case(client, project, "Sign in with a wrong password", steps=1)
     link(client, second, requirement)
-    run(client, case, ["passed"], by="Ayşe")
-    run(client, second, ["failed"], by="Can")
+    can = browser("can", "Can Öz")
+    add_member(client, project, "can", "qa")
+    run(client, case, ["passed"])
+    run(can, second, ["failed"])
 
     page = client.get(f"/requirements/{requirement}").text
     assert f"TC-{case}" in page and f"TC-{second}" in page
-    assert "by Ayşe" in page and "by Can" in page
+    assert "by Ayşe Demir" in page and "by Can Öz" in page
     assert "badge status-failed" in page
 
 
@@ -129,14 +145,12 @@ def test_run_form_checks_its_input(client):
     _, _, case, _ = setup_linked(client, steps=2)
     ids = [str(i) for i in step_ids(case)]
 
-    response = run(client, case, ["passed", "passed"], by="")
-    assert response.status_code == 400 and "Run by is required." in response.text
     response = run(client, case, ["", ""])
     assert response.status_code == 400 and "at least one step" in response.text
     response = run(client, case, ["passed", "maybe"])
     assert response.status_code == 400 and "passed, failed or not run" in response.text
 
-    data = {"executed_by": "Ayşe", "step_id": [ids[0]], "outcome": ["passed"], "actual": [""]}
+    data = {"step_id": [ids[0]], "outcome": ["passed"], "actual": [""]}
     response = client.post(f"/testcases/{case}/runs", data=data)
     assert response.status_code == 400 and "steps changed" in response.text
     assert "status-not_run" in client.get(f"/testcases/{case}").text  # nothing was saved
@@ -145,7 +159,7 @@ def test_run_form_checks_its_input(client):
 def test_a_case_without_steps_cannot_run(client):
     case = new_case(client, new_project(client), steps=0)
     assert "no steps yet" in client.get(f"/testcases/{case}/run").text
-    response = client.post(f"/testcases/{case}/runs", data={"executed_by": "Ayşe"})
+    response = client.post(f"/testcases/{case}/runs")
     assert response.status_code == 400
 
 
