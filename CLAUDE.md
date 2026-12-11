@@ -125,8 +125,8 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 Handed over on 2026-12-11. Live is release 20261211.5 (`main` at that time); everything after
 it on `main` is docs and the local demo script, so nothing waits for a build. Next, in order:
 
-1. The demo accounts do not exist on the live site yet. A person creates them in a browser
-   (`docs/ILERLEME.md`, "Demo hesapları") and checks the roles once with all three.
+1. Done on 2026-12-11: the demo accounts exist on the live site and the roles were checked
+   once in a browser with all three.
 2. The rest of the checklist in `docs/ILERLEME.md` ("Yapılacaklar"): each person reads and
    can explain their block, the team reviews the FR wording, prepares the slides and updates
    the AI use log rows that still say the review is pending.

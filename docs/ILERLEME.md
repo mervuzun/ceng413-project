@@ -14,8 +14,8 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
   (bağımlılık açıkları), `docker build`.
 - Canlıda **FR-01..24**, **OPT-1** ve yeni arayüz var (release 20261211.5).
 - Demo hesapları: `demo.pm` (project manager), `demo.ba` (business analyst), `demo.qa`
-  (QA analyst), hepsi "Demo project" içinde. Canlıda tarayıcıdan elle açılır, adımlar aşağıdaki
-  "Demo hesapları" bölümünde.
+  (QA analyst), hepsi "Demo project" içinde. Canlıda açıldı ve üç rol tarayıcıdan denendi
+  (2026-12-11). Adımlar aşağıdaki "Demo hesapları" bölümünde.
 - VibeHub image scan: son build'de critical, high ve medium bulgu yok.
 
 ## Ne yaptık (sırayla)
@@ -66,7 +66,7 @@ Teslimden önce:
 - [x] Blok 2–5 PR'ı (#3) merge edildi, build ve deploy yapıldı (release 20261211.4), canlıda denendi.
 - [x] OPT-1 PR'ı (#4) merge edildi, build ve deploy yapıldı (release 20261211.5). Canlıda başka
   siteden gelen form 403, sitenin kendi formu geçiyor.
-- [ ] Demo hesaplarını canlıda tarayıcıdan açın (aşağıda), üç hesapla girip rolleri bir kez deneyin.
+- [x] Demo hesaplarını canlıda tarayıcıdan açın (aşağıda), üç hesapla girip rolleri bir kez deneyin.
 - [ ] Herkes kendi bloğunun kodunu okusun; anlamadığı satırı grupta sorsun. README'deki AI kullanım günlüğünde "review pending" yazan yerleri inceleme bitince güncelleyin.
 - [ ] FR-01..24 ifadelerini birlikte gözden geçirin (README tablosu). Brief'te tam liste yok, numaraları biz verdik; sunumda bunu söyleyin.
 - [ ] Sunum slaytları: her kişi kendi bloğu için 1–2 slayt. Ekran görüntülerini canlı adresten alın.
