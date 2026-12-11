@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ case.key }} · {{ case.title }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, run_label, status_badge %}
+{{ project_header(project, "testcases") }}
+{% set editable = not project.archived %}
+
+<h2>{{ case.key }}: {{ case.title }} {{ status_badge(status) }}</h2>
+<p class="muted">Latest run: {{ run_label(run) }} · <a href="/testcases/{{ case.id }}/runs">Run history ({{ case.runs | length }})</a></p>
+<div>
+  {% if editable and case.steps %}<a class="button" href="/testcases/{{ case.id }}/run">Run this test</a>{% endif %}
+  {% if editable %}
+    <a class="button secondary" href="/testcases/{{ case.id }}/edit">Edit</a>
+    <form class="inline" method="post" action="/testcases/{{ case.id }}/copy">
+      <button class="secondary" type="submit">Copy</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Preconditions</h3>
+  {% if case.preconditions %}<p class="text">{{ case.preconditions }}</p>{% else %}<p class="muted">None.</p>{% endif %}
+</div>
+
+<h3>Requirements this test checks</h3>
+{% if linked %}
+<table>
+  <thead><tr><th>ID</th><th>Requirement</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for requirement, requirement_status in linked %}
+    <tr>
+      <td>{{ requirement.key }}</td>
+      <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+      <td>{{ status_badge(requirement_status) }}</td>
+      <td>
+        {% if editable %}
+        <form class="inline" method="post" action="/testcases/{{ case.id }}/requirements/{{ requirement.id }}/remove">
+          <button class="secondary" type="submit">Remove link</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Not linked to any requirement yet.</p>
+{% endif %}
+{% if editable %}
+<form class="card" method="post" action="/testcases/{{ case.id }}/requirements">
+  {% if errors.link %}<p class="error">{{ errors.link }}</p>{% endif %}
+  {% if linkable %}
+    <label for="requirement_id">Link to requirement</label>
+    <select id="requirement_id" name="requirement_id">
+      {% for requirement in linkable %}<option value="{{ requirement.id }}">{{ requirement.key }}: {{ requirement.title }}</option>{% endfor %}
+    </select>
+    <button type="submit">Link</button>
+  {% else %}
+    <p class="muted">Every requirement of this project is already linked, or there are none yet.</p>
+  {% endif %}
+</form>
+{% endif %}
+
+<h3>Steps</h3>
+{% if case.steps %}
+<table>
+  <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th></th></tr></thead>
+  <tbody>
+  {% for step in case.steps %}
+    <tr>
+      <td>{{ step.position }}</td>
+      <td class="text">{{ step.action }}</td>
+      <td class="text">{{ step.expected }}</td>
+      <td>
+        {% if editable %}
+        <form class="inline" method="post" action="/steps/{{ step.id }}/move">
+          <input type="hidden" name="direction" value="up">
+          <button class="secondary" type="submit" title="Move up" aria-label="Move step {{ step.position }} up" {% if loop.first %}disabled{% endif %}>&uarr;</button>
+        </form>
+        <form class="inline" method="post" action="/steps/{{ step.id }}/move">
+          <input type="hidden" name="direction" value="down">
+          <button class="secondary" type="submit" title="Move down" aria-label="Move step {{ step.position }} down" {% if loop.last %}disabled{% endif %}>&darr;</button>
+        </form>
+        <a href="/steps/{{ step.id }}/edit">Edit</a>
+        <form class="inline" method="post" action="/steps/{{ step.id }}/delete">
+          <button class="secondary" type="submit">Delete</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No steps yet. A test case needs at least one step before it can run.</p>
+{% endif %}
+
+{% if editable %}
+<form class="card" method="post" action="/testcases/{{ case.id }}/steps">
+  <h3>Add step</h3>
+  {% if errors.step %}<p class="error">{{ errors.step }}</p>{% endif %}
+  <label for="action">Action</label>
+  <textarea id="action" name="action" required>{{ values.action or '' }}</textarea>
+  <label for="expected">Expected result</label>
+  <textarea id="expected" name="expected" required>{{ values.expected or '' }}</textarea>
+  <button type="submit">Add step</button>
+</form>
+{% endif %}
+{% endblock %}

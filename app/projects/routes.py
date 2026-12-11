@@ -1,56 +1,31 @@
 """Screens for projects and epics (FR-01..04): create, edit, archive, epics with priority.
 
-Pattern used by every block: GET shows a page, POST validates the form, saves and
-redirects (303) to the result, or shows the form again with an error (400).
+The GET-page / POST-redirect pattern and the shared helpers are in app/common.py.
 """
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.db import get_session
-from app.projects.models import TITLE_MAX, Epic, Priority, Project
+from app.common import (
+    FormText,
+    SessionDep,
+    ensure_not_archived,
+    get_or_404,
+    get_project_or_404,
+    redirect_to,
+    validate_title,
+)
+from app.projects.models import Epic, Priority, Project
 from app.web import templates
 
 router = APIRouter()
-
-SessionDep = Annotated[Session, Depends(get_session)]
-FormText = Annotated[str, Form()]
-
-
-def validate_title(value: str, field: str) -> str | None:
-    """Return an error message, or None when the value is fine."""
-    if not value:
-        return f"{field} is required."
-    if len(value) > TITLE_MAX:
-        return f"{field} must be at most {TITLE_MAX} characters."
-    return None
 
 
 def validate_priority(value: str) -> str | None:
     if value not in {priority.value for priority in Priority}:
         return "Pick a priority from the list."
     return None
-
-
-def get_project_or_404(session: Session, project_id: int) -> Project:
-    project = session.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status_code=404, detail="Project not found")
-    return project
-
-
-def ensure_not_archived(project: Project) -> None:
-    """Archived projects are read-only until they are restored."""
-    if project.archived:
-        raise HTTPException(status_code=409, detail="Project is archived; restore it first")
-
-
-def redirect_to(url: str) -> RedirectResponse:
-    return RedirectResponse(url, status_code=303)
 
 
 # --- Projects ---------------------------------------------------------------
@@ -167,10 +142,7 @@ def create_epic(
 
 
 def get_epic_or_404(session: Session, epic_id: int) -> Epic:
-    epic = session.get(Epic, epic_id)
-    if epic is None:
-        raise HTTPException(status_code=404, detail="Epic not found")
-    return epic
+    return get_or_404(session, Epic, epic_id, "Epic")
 
 
 @router.get("/epics/{epic_id}/edit")

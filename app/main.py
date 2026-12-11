@@ -13,10 +13,19 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-import app.projects.models  # noqa: F401  (registers the tables with Base before create_all)
+# Importing each block's models registers its tables with Base before create_all.
+import app.execution.models  # noqa: F401
+import app.projects.models  # noqa: F401
+import app.requirements.models  # noqa: F401
+import app.sprints.models  # noqa: F401
+import app.testcases.models  # noqa: F401
 from app.config import LOCAL_SQLITE_URL
 from app.db import DATABASE_URL, Base, engine
+from app.execution.routes import router as execution_router
 from app.projects.routes import router as projects_router
+from app.requirements.routes import router as requirements_router
+from app.sprints.routes import router as sprints_router
+from app.testcases.routes import router as testcases_router
 from app.web import templates
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -60,7 +69,11 @@ def home() -> RedirectResponse:
     return RedirectResponse("/projects", status_code=302)
 
 
-app.include_router(projects_router)
+app.include_router(projects_router)  # block 1: projects and epics
+app.include_router(requirements_router)  # block 2: requirements
+app.include_router(testcases_router)  # block 3: test cases and steps
+app.include_router(sprints_router)  # block 4: sprints
+app.include_router(execution_router)  # block 5: runs, live status, board, traceability
 
 
 @app.exception_handler(StarletteHTTPException)

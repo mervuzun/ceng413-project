@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Board · {{ sprint.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, status_badge %}
+{{ project_header(project, "sprints") }}
+<p><a href="/sprints/{{ sprint.id }}">&larr; {{ sprint.name }}</a></p>
+<h2>Sprint board: {{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
+<p><strong>{{ verified }} of {{ total }}</strong> requirements verified. <span class="muted">Statuses update as soon as a test result is saved.</span></p>
+
+<div class="board">
+  {% for status, requirements in columns %}
+  <section class="column">
+    <h3>{{ status_badge(status) }} <span class="count">{{ requirements | length }}</span></h3>
+    {% for requirement in requirements %}
+      <div class="item">
+        <a href="/requirements/{{ requirement.id }}">{{ requirement.key }}</a> {{ requirement.title }}<br>
+        <span class="muted">{{ requirement.epic.title }} · {{ requirement.test_cases | length }} test(s)</span>
+      </div>
+    {% else %}
+      <p class="muted">None</p>
+    {% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

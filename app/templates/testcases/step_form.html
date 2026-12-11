@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit step {{ step.position }}{% endblock %}
+{% block content %}
+<p><a href="/testcases/{{ step.test_case_id }}">&larr; {{ step.test_case.key }}: {{ step.test_case.title }}</a></p>
+<h1>Edit step {{ step.position }}</h1>
+<form class="card" method="post" action="/steps/{{ step.id }}/edit">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="action">Action</label>
+  <textarea id="action" name="action" required>{{ values.action or '' }}</textarea>
+  <label for="expected">Expected result</label>
+  <textarea id="expected" name="expected" required>{{ values.expected or '' }}</textarea>
+  <button type="submit">Save</button>
+  <a class="button secondary" href="/testcases/{{ step.test_case_id }}">Cancel</a>
+</form>
+{% endblock %}

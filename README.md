@@ -7,6 +7,9 @@ status. Deployed on VibeHub.
 
 Stack: Python 3.13, FastAPI, SQLAlchemy, PostgreSQL (VibeHub component), Jinja2 pages, pytest.
 
+All 24 required features (FR-01..24) are implemented and tested. Where the team stands and
+what is left to do (in Turkish, for the group): [`docs/ILERLEME.md`](docs/ILERLEME.md).
+
 ## Functional requirements (FR-01..24)
 
 The brief (`Term Project/TermProject.pptx` in the course repo) names 24 required features
@@ -27,41 +30,41 @@ where it is implemented and tested, so a change to a requirement shows what to t
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-05 | Business analyst creates a functional requirement under an epic, with a description and acceptance criteria. | To do | |
-| FR-06 | Business analyst edits a requirement and its acceptance criteria. | To do | |
-| FR-07 | Users filter a project's requirements by epic and by status. | To do | |
-| FR-08 | A requirement's page lists its linked test cases with each one's latest result. | To do | |
+| FR-05 | Business analyst creates a functional requirement under an epic, with a description and acceptance criteria. | Done | `app/requirements/`, `tests/test_requirements.py` |
+| FR-06 | Business analyst edits a requirement and its acceptance criteria. | Done | same |
+| FR-07 | Users filter a project's requirements by epic and by status. | Done | same; status filter in `tests/test_execution.py` |
+| FR-08 | A requirement's page lists its linked test cases with each one's latest result. | Done | `app/requirements/routes.py`, `tests/test_execution.py` |
 
 ### Block 3: Test cases. Brief: "Link to requirements, ordered steps, copy."
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-09 | QA analyst creates and edits a test case (title, preconditions). | To do | |
-| FR-10 | QA analyst links a test case to one or more requirements and can remove a link. | To do | |
-| FR-11 | QA analyst adds steps to a test case, each with an action and an expected result. | To do | |
-| FR-12 | QA analyst edits, deletes and reorders steps; the order is kept. | To do | |
-| FR-13 | QA analyst copies a test case with its steps and requirement links into a new test case. | To do | |
+| FR-09 | QA analyst creates and edits a test case (title, preconditions). | Done | `app/testcases/`, `tests/test_testcases.py` |
+| FR-10 | QA analyst links a test case to one or more requirements and can remove a link. | Done | same |
+| FR-11 | QA analyst adds steps to a test case, each with an action and an expected result. | Done | same |
+| FR-12 | QA analyst edits, deletes and reorders steps; the order is kept. | Done | same |
+| FR-13 | QA analyst copies a test case with its steps and requirement links into a new test case. | Done | same |
 
 ### Block 4: Sprint. Brief: "Create, add and remove requirements, states."
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-14 | PM creates and edits a sprint in a project (name, goal, start and end date). | To do | |
-| FR-15 | PM adds requirements to a sprint. | To do | |
-| FR-16 | PM removes requirements from a sprint. | To do | |
-| FR-17 | A sprint moves through the states planned, active and closed. | To do | |
+| FR-14 | PM creates and edits a sprint in a project (name, goal, start and end date). | Done | `app/sprints/`, `tests/test_sprints.py` |
+| FR-15 | PM adds requirements to a sprint. | Done | same |
+| FR-16 | PM removes requirements from a sprint. | Done | same |
+| FR-17 | A sprint moves through the states planned, active and closed. | Done | same |
 
 ### Block 5: Execution and live status. Brief: "Step results, derived status, sprint board, history."
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-18 | QA analyst runs a test case: records passed or failed for each step, with an optional actual-result note. | To do | |
-| FR-19 | A test case's status is derived from its latest run: any failed step makes it failed, all steps passed makes it passed, otherwise not run. | Rule done, not yet used by pages | `app/status.py`, `tests/test_status.py` |
-| FR-20 | A requirement's status is derived from its linked test cases: all passed is verified, any failed is failed, otherwise waiting. | Rule done, not yet used by pages | same |
-| FR-21 | Statuses are computed from stored results, never typed in, so a new result shows on its requirement and sprint at once. | To do | |
-| FR-22 | A sprint board shows the sprint's requirements grouped by status, with counts. | To do | |
-| FR-23 | Every run is kept as history (when, who, step results); the latest run decides the status. | To do | |
-| FR-24 | One view traces epic → requirement → test case → step → result. | To do | |
+| FR-18 | QA analyst runs a test case: records passed or failed for each step, with an optional actual-result note. | Done | `app/execution/`, `tests/test_execution.py` |
+| FR-19 | A test case's status is derived from its latest run: any failed step makes it failed, all steps passed makes it passed, otherwise not run. | Done | rules in `app/status.py` (`tests/test_status.py`), applied in `app/execution/live_status.py` |
+| FR-20 | A requirement's status is derived from its linked test cases: all passed is verified, any failed is failed, otherwise waiting. | Done | same |
+| FR-21 | Statuses are computed from stored results, never typed in, so a new result shows on its requirement and sprint at once. | Done | `app/execution/live_status.py`, `tests/test_execution.py` |
+| FR-22 | A sprint board shows the sprint's requirements grouped by status, with counts. | Done | `app/execution/routes.py`, `tests/test_execution.py` |
+| FR-23 | Every run is kept as history (when, who, step results); the latest run decides the status. | Done | same |
+| FR-24 | One view traces epic → requirement → test case → step → result. | Done | same |
 
 ### Optional (after the required part works)
 
@@ -93,6 +96,31 @@ uvicorn app.main:app --reload
 
 Open http://127.0.0.1:8000. Without `DATABASE_URL` the app uses a SQLite file in the
 system temp folder (`ceng413-tracker.db`); the page footer shows which database is in use.
+
+## Pages
+
+Every page of a project has tabs for epics, requirements, test cases, sprints and traceability.
+
+| Page | URL | FR |
+|---|---|---|
+| Projects (active or archived) | `/projects` | 01–03 |
+| Project with its epics | `/projects/{id}` | 04 |
+| Requirements: filter by epic or status, add | `/projects/{id}/requirements` | 05, 07 |
+| Requirement with its linked tests | `/requirements/{id}` | 06, 08 |
+| Test cases | `/projects/{id}/testcases` | 09 |
+| Test case: links, steps, copy | `/testcases/{id}` | 09–13 |
+| Run a test case | `/testcases/{id}/run` | 18 |
+| Run history | `/testcases/{id}/runs` | 23 |
+| Sprints | `/projects/{id}/sprints` | 14 |
+| Sprint: requirements, start or close | `/sprints/{id}` | 14–17 |
+| Sprint board | `/sprints/{id}/board` | 22 |
+| Traceability | `/projects/{id}/trace` | 24 |
+
+The demo the brief asks for: create a project and an epic, write a requirement, write a
+test case with steps and link it, put the requirement in a sprint, run the test with one
+step failed, and watch the requirement move to the failed column of the sprint board.
+`tests/test_execution.py::test_one_failed_step_fails_the_test_requirement_and_board`
+runs the same path.
 
 ## Tests and security checks
 
@@ -140,25 +168,36 @@ All settings come from environment variables; nothing is hardcoded.
 app/
   main.py          entry point: probes, table creation, routers, error page
   config.py        settings from environment variables
-  db.py            engine, sessions, Base for all models
+  db.py            engine, sessions, Base for all models, TITLE_MAX, utc_now
+  common.py        helpers all routes share: session, form checks, 404 and 409, redirect
   status.py        derived status rules (pure functions, no database)
   web.py           shared templates
-  projects/        block 1: models.py (tables) + routes.py (pages)
-  templates/       Jinja2 pages, one folder per block
-tests/             pytest tests, one file per area
+  projects/        block 1: projects and epics
+  requirements/    block 2: requirements
+  testcases/       block 3: test cases, steps, links to requirements
+  sprints/         block 4: sprints
+  execution/       block 5: runs, live_status.py, sprint board, history, traceability
+  templates/       Jinja2 pages, one folder per block; _macros.html holds shared pieces
+tests/             pytest tests, one file per block; helpers.py makes test data through HTTP
 ```
 
-### Adding a block
+Each block folder has `models.py` (tables) and `routes.py` (pages).
 
-Copy the pattern of `app/projects/`:
+### Adding a feature
 
-1. `app/<block>/models.py`: tables that inherit from `app.db.Base`.
+Copy the pattern of an existing block, for example `app/sprints/`:
+
+1. `app/<block>/models.py`: tables that inherit from `app.db.Base`. Add new tables only:
+   changing a column of an existing table needs a migration (see Design decisions).
 2. `app/<block>/routes.py`: an `APIRouter`. GET shows a page; POST validates, saves, and
-   redirects (303), or shows the form again with an error (400).
+   redirects (303), or shows the form again with an error (400). Use the helpers in
+   `app/common.py` (`get_or_404`, `ensure_not_archived`, `validate_title`, `redirect_to`).
 3. In `app/main.py`: import the models module (so its tables get created) and
    `app.include_router(...)`.
-4. `app/templates/<block>/`: pages that extend `base.html`.
-5. `tests/test_<block>.py`: tests through the HTTP routes, using the `client` fixture.
+4. `app/templates/<block>/`: pages that extend `base.html`. `_macros.html` has the project
+   tabs (`project_header`), status badges (`status_badge`) and run labels (`run_label`).
+5. `tests/test_<block>.py`: tests through the HTTP routes, using the `client` fixture and
+   the helpers in `tests/helpers.py`.
 
 ## Dependencies
 
@@ -180,6 +219,24 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
   migration tool (Alembic); adding a new table does not.
 - **Status precedence**: a failed test outweighs tests that have not run, so the requirement
   is `failed`. A requirement with no linked tests is `waiting`. A test with no steps is `not_run`.
+- **Status is never stored.** Every page asks `app/execution/live_status.py`, which applies
+  the `app/status.py` rules to the latest run of each test case. A saved result shows on
+  the requirement, the sprint and the board at the next page load; there is no cache to go
+  stale, and nobody can type a status in.
+- **A run copies the step text.** Each step result keeps the action and expected result as
+  they were during the run, so editing or deleting a step later does not rewrite history.
+  `step_id` still points at the live step for the traceability view (NULL once the step is
+  deleted).
+- **A run needs at least one step result.** Steps left as "not run" keep the test from passing.
+- **Links stay inside one project**: a test case links only requirements of its own project,
+  and a sprint holds only its project's requirements. A requirement can be in several
+  sprints, so unfinished work can move on to the next one.
+- **Sprint states only move forward** (planned → active → closed). A closed sprint is a
+  record of what was delivered and cannot change (409).
+- **A copied test case has no runs**: it gets the steps and requirement links, and its
+  status starts as `not_run`.
+- **Blocks 2–5 added tables only.** The `projects` and `epics` tables did not change, so the
+  existing VibeHub database needed no migration for them.
 - **Server-rendered pages** (Jinja2 forms), no JavaScript framework: less code to explain,
   and Jinja2 autoescaping blocks HTML injection.
 - **Archived projects are read-only** until restored (the server answers 409).
@@ -202,3 +259,4 @@ which tool, for what task, what we changed, and one mistake it made.
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Numbered FR-01..24 from the brief's block lines (table above) | Toprak confirmed the course repo is the only project material; review of the wording pending | Assumed a full FR list existed somewhere and told us to ask the instructor; the brief has only the block lines |
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | First VibeHub build: fixed the image scan and port findings | Toprak chose to fix all findings; pip removed from the runtime image, port changed to 8080 | Left pip in the runtime image, so its bundled urllib3, msgpack and setuptools failed VibeHub's image scan; it also exposed port 8000 while the VibeHub service expects 8080 |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | First build from `main`: fixed the libc image scan finding | Toprak chose to fix it; a dated line in the Dockerfile now forces fresh Debian updates | Said a plain rebuild would pick up new Debian fixes through `apt-get upgrade`; VibeHub reused the cached layer from 2026-12-06, so the old libc stayed and the scan blocked the build |
+| 2026-12-11 | Claude Code (Claude Opus 5.5) | Blocks 2–5 (FR-05..24): requirements, test cases, sprints, runs, live status, board, history, traceability; tests; `docs/ILERLEME.md` | Toprak asked for all remaining blocks so the group can split them for the presentation; each member's review of their block is pending | When a project had no epics, the requirements page showed only a hint, so a rejected form returned 400 without any error message. A test caught it; the hint now shows the error too |

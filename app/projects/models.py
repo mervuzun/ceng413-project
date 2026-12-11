@@ -1,14 +1,16 @@
 """Tables for projects and their epics (main requirements)."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db import Base
+from app.db import TITLE_MAX, Base, utc_now
 
-TITLE_MAX = 200
+if TYPE_CHECKING:
+    from app.requirements.models import Requirement
 
 
 class Priority(StrEnum):
@@ -20,10 +22,6 @@ class Priority(StrEnum):
 
 # Lower number = shown first.
 PRIORITY_RANK = {Priority.CRITICAL: 0, Priority.HIGH: 1, Priority.MEDIUM: 2, Priority.LOW: 3}
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)
 
 
 class Project(Base):
@@ -55,3 +53,7 @@ class Epic(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     project: Mapped[Project] = relationship(back_populates="epics")
+    # Block 2. Only a link in Python: the epics table itself has no new column.
+    requirements: Mapped[list["Requirement"]] = relationship(
+        back_populates="epic", order_by="Requirement.id"
+    )

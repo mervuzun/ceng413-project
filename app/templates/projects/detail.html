@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ project.name }}{% endblock %}
 {% block content %}
-<p><a href="/projects">&larr; Projects</a></p>
-<h1>{{ project.name }} {% if project.archived %}<span class="badge">archived</span>{% endif %}</h1>
+{% from "_macros.html" import project_header %}
+{{ project_header(project, "epics") }}
 {% if project.description %}<p>{{ project.description }}</p>{% endif %}
 
 <div>
