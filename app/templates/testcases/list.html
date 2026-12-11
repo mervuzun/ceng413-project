@@ -17,7 +17,7 @@
     <thead><tr><th>ID</th><th>Test case</th><th class="num">Steps</th><th class="num">Runs</th><th>Requirements</th><th>Status</th></tr></thead>
     <tbody>
     {% for case, status in rows %}
-      <tr>
+      <tr class="row-link">
         <td class="key">{{ case.key }}</td>
         <td><a class="title-link" href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
         <td class="num">{{ case.steps | length }}</td>
