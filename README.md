@@ -128,6 +128,9 @@ All settings come from environment variables; nothing is hardcoded.
 - Link a **Postgres** component to the service. Without it data lives on container disk and is lost on every restart.
 - Service port `8080`. Probes: `GET /healthz` (liveness), `GET /readyz` (readiness, checks the database).
 - Set CPU and memory limits in the service settings on VibeHub.
+- If the image scan reports a Debian (OS) package with a fixed version, set the date in the
+  Dockerfile's `Debian security updates as of ...` line to today and rebuild. VibeHub caches
+  build layers, so a plain rebuild keeps the old packages.
 - VibeHub builds from the `main` branch on GitHub: push first, then build and deploy.
 - `.vibehub/` holds VibeHub's reference samples only. It is not part of the app or the image.
 
@@ -181,7 +184,8 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
   and Jinja2 autoescaping blocks HTML injection.
 - **Archived projects are read-only** until restored (the server answers 409).
 - **Pinned base image** `python:3.13.18-slim-trixie`, Debian security updates applied at
-  build time, app runs as an unprivileged user (UID 10001).
+  build time (refreshed by changing the date line in the Dockerfile, see Deploying on
+  VibeHub), app runs as an unprivileged user (UID 10001).
 - **No pip in the runtime image.** The app never installs packages while running, and pip
   bundles its own copies of libraries (urllib3, msgpack, setuptools) that VibeHub's image scan
   reported as vulnerable. CI's `pip-audit` checks only `requirements.txt`; the VibeHub image
@@ -197,3 +201,4 @@ which tool, for what task, what we changed, and one mistake it made.
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Project skeleton: FastAPI app, block 1 (projects and epics), status rules, tests, Dockerfile, CI, this README | Toprak chose the stack (FastAPI); review of the generated code pending | Put the local SQLite fallback file in the app folder, which the non-root container user cannot write, so the container crashed at startup without `DATABASE_URL`. The container smoke test caught it; the file moved to the temp folder |
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | Numbered FR-01..24 from the brief's block lines (table above) | Toprak confirmed the course repo is the only project material; review of the wording pending | Assumed a full FR list existed somewhere and told us to ask the instructor; the brief has only the block lines |
 | 2026-12-06 | Claude Code (Claude Opus 5.5) | First VibeHub build: fixed the image scan and port findings | Toprak chose to fix all findings; pip removed from the runtime image, port changed to 8080 | Left pip in the runtime image, so its bundled urllib3, msgpack and setuptools failed VibeHub's image scan; it also exposed port 8000 while the VibeHub service expects 8080 |
+| 2026-12-11 | Claude Code (Claude Opus 5.5) | First build from `main`: fixed the libc image scan finding | Toprak chose to fix it; a dated line in the Dockerfile now forces fresh Debian updates | Said a plain rebuild would pick up new Debian fixes through `apt-get upgrade`; VibeHub reused the cached layer from 2026-12-06, so the old libc stayed and the scan blocked the build |
