@@ -1,0 +1,36 @@
+# Runs on every push and pull request: unit tests, security checks, image build.
+# Any failing step fails the pipeline, so AI-written code passes the same gate as ours.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned dependencies
+        run: python -m pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: pytest
+
+      - name: Code security scan (bandit)
+        run: bandit -c pyproject.toml -r app
+
+      - name: Dependency vulnerability scan (pip-audit)
+        run: pip-audit --disable-pip -r requirements.txt
+
+      - name: Build the container image
+        run: docker build -t ceng413-tracker:ci .

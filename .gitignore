@@ -1,0 +1,12 @@
+# VibeHub agent token lives in the MCP config: never commit it
+.mcp.json
+
+# Local secrets and settings
+.env*
+.local.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

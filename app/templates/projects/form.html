@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit project" if project else "New project" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit project" if project else "New project" }}</h1>
+<form class="card" method="post" action="{{ '/projects/%d/edit' % project.id if project else '/projects' }}">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="name">Name</label>
+  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+  <label for="description">Description</label>
+  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
+  <button type="submit">Save</button>
+  <a class="button secondary" href="{{ '/projects/%d' % project.id if project else '/projects' }}">Cancel</a>
+</form>
+{% endblock %}
