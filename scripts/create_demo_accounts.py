@@ -1,4 +1,8 @@
-"""Create three demo accounts and a shared demo project on the tracker.
+"""Create three demo accounts and a shared demo project on a local copy of the tracker.
+
+For a local copy (uvicorn on http://127.0.0.1:8000) or another site without a bot check.
+The live site sits behind Cloudflare, which refuses non-browser requests ("error code:
+1010"), so there the accounts are made by hand in a browser (docs/ILERLEME.md).
 
 Run it yourself; it asks for one password and does not show or store it:
 
@@ -23,7 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_SITE = "https://ceng413-220212020.okan-uni.atptech.services"
+DEFAULT_SITE = "http://127.0.0.1:8000"
 PROJECT_NAME = "Demo project"
 PROJECT_DESCRIPTION = "Shared demo project: demo.pm is project manager, demo.ba business analyst, demo.qa QA analyst."
 # username, full name, role in the demo project

@@ -13,8 +13,9 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 - Her push'ta CI çalışıyor: `pytest`, `bandit` (kod güvenlik taraması), `pip-audit`
   (bağımlılık açıkları), `docker build`.
 - Canlıda **FR-01..24**, **OPT-1** ve yeni arayüz var (release 20261211.5).
-- Hazır demo hesapları: `demo.pm` (project manager), `demo.ba` (business analyst), `demo.qa`
-  (QA analyst), hepsi "Demo project" içinde. Kurmak için aşağıdaki "Demo hesapları" bölümüne bakın.
+- Demo hesapları: `demo.pm` (project manager), `demo.ba` (business analyst), `demo.qa`
+  (QA analyst), hepsi "Demo project" içinde. Canlıda tarayıcıdan elle açılır, adımlar aşağıdaki
+  "Demo hesapları" bölümünde.
 - VibeHub image scan: son build'de critical, high ve medium bulgu yok.
 
 ## Ne yaptık (sırayla)
@@ -65,7 +66,7 @@ Teslimden önce:
 - [x] Blok 2–5 PR'ı (#3) merge edildi, build ve deploy yapıldı (release 20261211.4), canlıda denendi.
 - [x] OPT-1 PR'ı (#4) merge edildi, build ve deploy yapıldı (release 20261211.5). Canlıda başka
   siteden gelen form 403, sitenin kendi formu geçiyor.
-- [ ] Demo hesaplarını canlıda kurun (aşağıda), üç hesapla girip rolleri bir kez deneyin.
+- [ ] Demo hesaplarını canlıda tarayıcıdan açın (aşağıda), üç hesapla girip rolleri bir kez deneyin.
 - [ ] Herkes kendi bloğunun kodunu okusun; anlamadığı satırı grupta sorsun. README'deki AI kullanım günlüğünde "review pending" yazan yerleri inceleme bitince güncelleyin.
 - [ ] FR-01..24 ifadelerini birlikte gözden geçirin (README tablosu). Brief'te tam liste yok, numaraları biz verdik; sunumda bunu söyleyin.
 - [ ] Sunum slaytları: her kişi kendi bloğu için 1–2 slayt. Ekran görüntülerini canlı adresten alın.
@@ -115,23 +116,26 @@ Kurallar:
 
 ## Demo hesapları
 
-`scripts/create_demo_accounts.py` canlı sitede üç hesap ve "Demo project" adlı bir proje kurar.
-Şifreyi çalıştıran kişi bir kez yazar, üç hesabın şifresi aynı olur. Script şifreyi ekrana
-yazmaz, hiçbir yere kaydetmez. Repo klasöründe:
+| Kullanıcı adı | Tam ad | Demo project içindeki rol |
+|---|---|---|
+| `demo.pm` | Demo PM | Project manager (projeyi o açar) |
+| `demo.ba` | Demo Analyst | Business analyst |
+| `demo.qa` | Demo QA | QA analyst |
 
-```powershell
-.venv\Scripts\python.exe scripts\create_demo_accounts.py
-```
+Canlıda tarayıcıdan açın (gizli pencere işinizi kolaylaştırır). Üçünün şifresi aynı olsun:
 
-| Kullanıcı adı | Demo project içindeki rol |
-|---|---|
-| `demo.pm` | Project manager (projeyi o açar) |
-| `demo.ba` | Business analyst |
-| `demo.qa` | QA analyst |
+1. `/register` sayfasında `demo.ba` hesabını açın, sağ üstten **Sign out**.
+2. Aynısını `demo.qa` için yapın, **Sign out**.
+3. `demo.pm` hesabını açın, çıkış yapmayın. **New project** ile "Demo project" oluşturun.
+4. **Members** sekmesinde `demo.ba` kullanıcısını **Business analyst**, `demo.qa` kullanıcısını
+   **QA analyst** olarak ekleyin.
 
-Giriş e-postayla değil kullanıcı adıyla. Script'i tekrar çalıştırmak güvenli: hesaplar ve proje
-varsa yeniden oluşturmaz, aynı şifreyle giriş yapar. Şifreyi repoya ya da bir dosyaya yazmayın;
-site herkese açık, tahmin edilmesi zor bir şifre seçin.
+Giriş e-postayla değil kullanıcı adıyla. Şifreyi repoya ya da bir dosyaya yazmayın; site
+herkese açık.
+
+`scripts/create_demo_accounts.py` aynı kurulumu yerel kopyada (`http://127.0.0.1:8000`) tek
+komutla yapar. Canlı sitede çalışmaz: sitenin önündeki Cloudflare tarayıcı olmayan istekleri
+uygulamaya ulaşmadan reddeder ("error code: 1010").
 
 ## Demo senaryosu (hocanın istediği akış)
 

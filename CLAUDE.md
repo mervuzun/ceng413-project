@@ -104,9 +104,13 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 
 - On the live site: `demo.pm` (project manager), `demo.ba` (business analyst) and `demo.qa`
   (QA analyst), all in "Demo project". Sign-in uses the username, not an email.
-- `scripts/create_demo_accounts.py` sets them up and asks for the password at run time.
-  Running it again is safe. Get the password from the team, never from a file.
-- An AI agent must not type passwords into the live site: a person runs the script.
+- A person creates them by hand in a browser (steps in `docs/ILERLEME.md`, "Demo
+  hesapları"). Get the password from the team, never from a file. An AI agent must not type
+  passwords into the live site.
+- `scripts/create_demo_accounts.py` does the same setup on a local copy
+  (`http://127.0.0.1:8000`). It does not work on the live site: Cloudflare in front of it
+  refuses non-browser requests ("error code: 1010") before they reach the app. Do not try to
+  get around that check.
 
 ## Known limits (by design; say so in the demo)
 
@@ -118,6 +122,12 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 
 ## What is left
 
-The checklist in `docs/ILERLEME.md` ("Yapılacaklar"): each person reads and can explain
-their block, the team reviews the FR wording, prepares the slides and updates the
-AI use log rows that still say the review is pending. OPT-2 and OPT-3 only if the team wants them.
+Handed over on 2026-12-11. Live is release 20261211.5 (`main` at that time); everything after
+it on `main` is docs and the local demo script, so nothing waits for a build. Next, in order:
+
+1. The demo accounts do not exist on the live site yet. A person creates them in a browser
+   (`docs/ILERLEME.md`, "Demo hesapları") and checks the roles once with all three.
+2. The rest of the checklist in `docs/ILERLEME.md` ("Yapılacaklar"): each person reads and
+   can explain their block, the team reviews the FR wording, prepares the slides and updates
+   the AI use log rows that still say the review is pending.
+3. OPT-2 and OPT-3 only if the team wants them.
