@@ -2,46 +2,53 @@
 {% block title %}Run {{ case.key }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header %}
-{{ project_header(project, "testcases") }}
-<p><a href="/testcases/{{ case.id }}">&larr; {{ case.key }}: {{ case.title }}</a></p>
-<h2>Run {{ case.key }}: {{ case.title }}</h2>
-{% if case.preconditions %}<div class="card"><strong>Preconditions</strong><p class="text">{{ case.preconditions }}</p></div>{% endif %}
+{{ project_header(project, "testcases", access) }}
+
+<div class="page-head">
+  <div>
+    <h2>Run {{ case.key }}: {{ case.title }}</h2>
+    <p class="subtitle">Running as <strong>{{ current_user.display_name }}</strong>. The run is saved under your name.</p>
+  </div>
+</div>
+{% if case.preconditions %}<div class="card"><p class="card-title">Preconditions</p><p class="text">{{ case.preconditions }}</p></div>{% endif %}
 
 {% if case.steps %}
-<form class="card" method="post" action="/testcases/{{ case.id }}/runs">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label for="executed_by">Run by</label>
-  <input type="text" id="executed_by" name="executed_by" maxlength="200" required value="{{ values.executed_by or '' }}">
-  <p class="muted">Set a result for each step you ran. A failed step fails the test; a step left as "not run" keeps it from passing.</p>
-  <table>
-    <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Result</th><th>Actual result (optional)</th></tr></thead>
-    <tbody>
-    {% for step in case.steps %}
-      {% set key = step.id | string %}
-      {% set chosen = values.outcomes[key] if values.outcomes and key in values.outcomes else "" %}
-      <tr>
-        <td>{{ step.position }}<input type="hidden" name="step_id" value="{{ step.id }}"></td>
-        <td class="text">{{ step.action }}</td>
-        <td class="text">{{ step.expected }}</td>
-        <td>
-          <select name="outcome" aria-label="Result of step {{ step.position }}">
-            <option value="" {% if chosen == "" %}selected{% endif %}>not run</option>
-            <option value="passed" {% if chosen == "passed" %}selected{% endif %}>passed</option>
-            <option value="failed" {% if chosen == "failed" %}selected{% endif %}>failed</option>
-          </select>
-        </td>
-        <td>
-          <input type="text" name="actual" aria-label="Actual result of step {{ step.position }}"
-                 value="{{ values.actuals[key] if values.actuals and key in values.actuals else '' }}">
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <button type="submit">Save run</button>
-  <a class="button secondary" href="/testcases/{{ case.id }}">Cancel</a>
+<form method="post" action="/testcases/{{ case.id }}/runs">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th class="num">#</th><th>Action</th><th>Expected result</th><th>Result</th><th>Actual result (optional)</th></tr></thead>
+      <tbody>
+      {% for step in case.steps %}
+        {% set key = step.id | string %}
+        {% set chosen = values.outcomes[key] if values.outcomes and key in values.outcomes else "" %}
+        <tr>
+          <td class="num">{{ step.position }}<input type="hidden" name="step_id" value="{{ step.id }}"></td>
+          <td class="text">{{ step.action }}</td>
+          <td class="text">{{ step.expected }}</td>
+          <td>
+            <select name="outcome" aria-label="Result of step {{ step.position }}">
+              <option value="" {% if chosen == "" %}selected{% endif %}>Not run</option>
+              <option value="passed" {% if chosen == "passed" %}selected{% endif %}>Passed</option>
+              <option value="failed" {% if chosen == "failed" %}selected{% endif %}>Failed</option>
+            </select>
+          </td>
+          <td>
+            <input type="text" name="actual" aria-label="Actual result of step {{ step.position }}"
+                   value="{{ values.actuals[key] if values.actuals and key in values.actuals else '' }}">
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">A failed step fails the test. A step left as "not run" keeps the test from passing.</p>
+  <div class="form-actions">
+    <button type="submit">Save run</button>
+    <a class="button secondary" href="/testcases/{{ case.id }}">Cancel</a>
+  </div>
 </form>
 {% else %}
-<p class="card">This test case has no steps yet. <a href="/testcases/{{ case.id }}">Add steps</a> before running it.</p>
+<div class="empty"><strong>Nothing to run</strong>This test case has no steps yet. <a href="/testcases/{{ case.id }}">Add steps</a> before running it.</div>
 {% endif %}
 {% endblock %}

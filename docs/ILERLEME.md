@@ -8,11 +8,12 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 
 ## Kısa durum
 
-- Hocanın istediği 24 zorunlu özelliğin (FR-01..24) hepsi kodda ve testli: 66 test geçiyor.
+- Hocanın istediği 24 zorunlu özelliğin (FR-01..24) hepsi ve isteğe bağlı **OPT-1** (giriş ve
+  proje bazında rol) kodda ve testli: 98 test geçiyor.
 - Her push'ta CI çalışıyor: `pytest`, `bandit` (kod güvenlik taraması), `pip-audit`
   (bağımlılık açıkları), `docker build`.
-- VibeHub'da yayında olan sürüm şu an **yalnızca blok 1**. Blok 2–5'i içeren PR merge
-  edilip VibeHub'da `main`'den build ve deploy yapılınca hepsi canlıya çıkar.
+- Canlıda **FR-01..24** var (release 20261211.4). OPT-1 ve yeni arayüz
+  `feat/opt1-roles-ui` dalında; PR merge edilip VibeHub'da build ve deploy yapılınca canlıya çıkar.
 - VibeHub image scan: son build'de critical, high ve medium bulgu yok.
 
 ## Ne yaptık (sırayla)
@@ -23,7 +24,8 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 | 2026-12-06 | VibeHub image scan düzeltmesi (runtime image'dan pip çıktı), port 8080 | PR #1 |
 | 2026-12-11 | libc açığı: Dockerfile'daki tarih satırı Debian güncellemelerini tazeliyor | PR #2 |
 | 2026-12-11 | VibeHub'da ilk deploy (Postgres bağlı), web'e açıldı | VibeHub |
-| 2026-12-11 | Blok 2–5: gereksinim, test case, sprint, test koşturma, canlı durum, pano, geçmiş, izlenebilirlik | `feat/blocks-2-5` PR'ı |
+| 2026-12-11 | Blok 2–5: gereksinim, test case, sprint, test koşturma, canlı durum, pano, geçmiş, izlenebilirlik | PR #3, canlıda (release 20261211.4) |
+| 2026-12-11 | OPT-1: giriş, kayıt, proje bazında rol (PM, business analyst, QA), Members sekmesi, gereksinim silme; tüm sayfalara yeni görünüm | `feat/opt1-roles-ui` PR'ı |
 
 ## Kod haritası: hangi blok nerede
 
@@ -37,7 +39,8 @@ için önce kendi bloğunuzun dosyalarını baştan sona okuyun.
 | 3. Test case'ler | 09–13 | `app/testcases/` | `templates/testcases/` | `tests/test_testcases.py` |
 | 4. Sprint | 14–17 | `app/sprints/` | `templates/sprints/` | `tests/test_sprints.py` |
 | 5. Koşturma ve canlı durum | 18–24 | `app/execution/`, `app/status.py` | `templates/execution/` | `tests/test_execution.py`, `tests/test_status.py` |
-| Ortak | | `app/main.py`, `app/db.py`, `app/common.py`, `app/config.py`, `app/web.py` | `templates/base.html`, `templates/_macros.html` | `tests/conftest.py`, `tests/helpers.py`, `tests/test_health.py` |
+| OPT-1. Giriş ve roller | | `app/auth/` (`access.py`: kim neyi yapabilir) | `templates/auth/` | `tests/test_auth.py`, `tests/test_roles.py` |
+| Ortak | | `app/main.py`, `app/db.py`, `app/common.py`, `app/config.py`, `app/web.py` | `templates/base.html` (tüm stil burada), `templates/_macros.html` | `tests/conftest.py`, `tests/helpers.py`, `tests/test_health.py` |
 | Altyapı | | `Dockerfile`, `.github/workflows/ci.yml`, `requirements*.txt`, `pyproject.toml` | | |
 
 Her blok klasöründe iki dosya var: `models.py` (veritabanı tabloları) ve `routes.py`
@@ -49,7 +52,7 @@ Her blok klasöründe iki dosya var: `models.py` (veritabanı tabloları) ve `ro
 
 | Kişi | Anlatacağı | Öne çıkarılacak noktalar |
 |---|---|---|
-| 1. ______ | Blok 1 + altyapı | Arşivlenen proje salt okunur olur (sunucu 409 döner); epic'ler önceliğe göre sıralanır. Dockerfile: sabit base image, root olmayan kullanıcı, image'da pip yok. CI'daki dört kontrol. VibeHub: Postgres, `/healthz` ve `/readyz` probe'ları, kaynak limitleri, image scan kapısı. Ayarlar env'den gelir. |
+| 1. ______ | Blok 1 + altyapı + OPT-1 | Arşivlenen proje salt okunur olur (sunucu 409 döner); epic'ler önceliğe göre sıralanır. Dockerfile: sabit base image, root olmayan kullanıcı, image'da pip yok. CI'daki dört kontrol. VibeHub: Postgres, `/healthz` ve `/readyz` probe'ları, kaynak limitleri, image scan kapısı. Ayarlar env'den gelir. OPT-1: rol tablosu tek yerde (`app/auth/access.py`); her istek sunucuda kontrol edilir, buton gizlemek yetmez (QA gereksinim silmeye çalışırsa 403). Şifre scrypt ile hash'lenir, oturum token'ının yalnızca hash'i veritabanında; çerez HttpOnly, SameSite=Lax, HTTPS'te Secure; başka siteden gelen form 403. |
 | 2. ______ | Blok 2 + Blok 4 | Gereksinim bir epic'in altında; epic aynı projeden olmalı. Epic'e ve **hesaplanan** duruma göre filtre. Gereksinim sayfası bağlı testleri ve son sonuçlarını gösterir. Sprint tarihleri kontrol edilir; bir gereksinim birden fazla sprintte olabilir (bitmeyen iş sonraki sprinte geçer). Durumlar yalnız ileri gider: planned → active → closed; kapalı sprint değişmez (409). |
 | 3. ______ | Blok 3 | Test case ↔ gereksinim çoktan çoğa bağlantı tablosu (`requirement_test_cases`). Adımların sırası `position` alanında; taşıma komşuyla yer değiştirir, silme numaraları yeniden sıralar. Kopya: adımlar ve bağlantılar gelir, koşturmalar gelmez (kopya "not run" başlar). |
 | 4. ______ | Blok 5 | Demonun kalbi. Kurallar `app/status.py`'de saf fonksiyonlar: bir adım failed → test failed; hepsi passed → passed; gereksinimin tüm testleri passed → verified, biri failed → failed, eksik varsa waiting. Durum hiçbir yerde saklanmaz, her sayfada `live_status.py` hesaplar; bu yüzden sonuç kaydedilince pano anında değişir. Koşturma adım metnini kopyalar, adım sonradan değişse de geçmiş bozulmaz. Pano ve izlenebilirlik görünümü. |
@@ -58,8 +61,12 @@ Her blok klasöründe iki dosya var: `models.py` (veritabanı tabloları) ve `ro
 
 Teslimden önce:
 
-- [ ] `feat/blocks-2-5` PR'ını en az bir kişi incelesin (GitHub'da "Files changed"), CI yeşilse merge edin.
-- [ ] Merge'den sonra VibeHub'da `main`'den build, logları kontrol, sonra deploy. Canlı adreste demo senaryosunu bir kez deneyin.
+- [x] Blok 2–5 PR'ı (#3) merge edildi, build ve deploy yapıldı (release 20261211.4), canlıda denendi.
+- [ ] `feat/opt1-roles-ui` PR'ını en az bir kişi incelesin, CI yeşilse merge edin. Sonra VibeHub'da
+  build, logları kontrol, deploy. Canlıda ilk iş: hesap açıp bir form gönderin (giriş ve form
+  kontrolü canlı ortamda çalışıyor mu).
+- [ ] Herkes canlı adreste kendi hesabını açsın; PM olacak kişi projeyi oluşturup diğerlerini
+  Members sekmesinden rolleriyle eklesin.
 - [ ] Herkes kendi bloğunun kodunu okusun; anlamadığı satırı grupta sorsun. README'deki AI kullanım günlüğünde "review pending" yazan yerleri inceleme bitince güncelleyin.
 - [ ] FR-01..24 ifadelerini birlikte gözden geçirin (README tablosu). Brief'te tam liste yok, numaraları biz verdik; sunumda bunu söyleyin.
 - [ ] Sunum slaytları: her kişi kendi bloğu için 1–2 slayt. Ekran görüntülerini canlı adresten alın.
@@ -69,14 +76,16 @@ Teslimden önce:
 
 Zaman kalırsa (isteğe bağlı, not artırır):
 
-- [ ] OPT-1: giriş ve proje bazında rol; örneğin QA analyst gereksinim silemez, sunucu 403 döner.
+- [x] OPT-1: giriş ve proje bazında rol; örneğin QA analyst gereksinim silemez, sunucu 403 döner.
 - [ ] OPT-2: test sonucuna kanıt dosyası (boyut ve tür sınırı); restart'ta kaybolmaması için object storage.
 - [ ] OPT-3: AI önerileri (öncelik, taslak test case, sprint özeti); kullanıcı kabul eder veya reddeder; API key kodda değil env'de.
 
 Bilinen sınırlar (sunumda sorulursa):
 
-- Giriş (login) yok; herkes her şeyi yapabilir. Bu OPT-1'in konusu.
-- Gereksinim, test case ve sprint silinemiyor; hiçbir FR silme istemiyor. Adım silinebilir.
+- Şifre sıfırlama yok (e-posta gönderimi yok); şifresini unutan yeni hesap açar ve PM onu projeye ekler.
+- Kullanıcı adı ve ad sonradan değiştirilemiyor.
+- Test case ve sprint silinemiyor; hiçbir FR silme istemiyor. Gereksinim (OPT-1 örneği için) ve adım silinebilir.
+- OPT-1'den önce açılan projelerin üyesi yok, kimse görmüyor. Canlıda bu durumda tek proje, arşivlediğimiz smoke test projesi.
 - Saatler UTC gösteriliyor.
 
 ## Çalışma şekli
@@ -109,8 +118,9 @@ Kurallar:
 
 Canlı adreste, yaklaşık 5 dakika:
 
+0. **Create an account** ile hesap açın (açan kişi oluşturduğu projenin project manager'ı olur).
 1. **Projects → New project**: "Kütüphane uygulaması".
-2. **Epics** sekmesi → **Add epic**: "Giriş", öncelik high.
+2. **Overview** sekmesi → **Add epic**: "Giriş", öncelik high.
 3. **Requirements** sekmesi → **Add requirement**: "Kullanıcı e-posta ve şifreyle giriş yapar",
    kabul kriteri "Doğru şifre panoyu açar". Durumu **waiting** (henüz testi yok).
 4. **Test cases** sekmesi → **Add test case**: "Doğru şifreyle giriş". Üç adım ekleyin
@@ -126,6 +136,12 @@ Canlı adreste, yaklaşık 5 dakika:
    notuyla birlikte.
 9. (İsteğe bağlı) Testi tekrar koşturun, hepsi passed → pano **verified** gösterir;
    **Run history** iki koşuyu da tutar, durumu en yenisi belirler.
+10. **Roller (OPT-1)**: ikinci bir tarayıcıda (veya gizli pencerede) ikinci hesabı açın. PM,
+    **Members** sekmesinden bu kullanıcıyı **QA analyst** olarak eklesin. QA kullanıcısıyla
+    gereksinim sayfasında Edit ve Delete butonu yok; `/requirements/<id>/edit` adresine
+    elle gidince **403** sayfası çıkar: "Your role in this project (QA analyst) cannot
+    change requirements." Aynı kullanıcı testi koşturabilir; koşu onun adıyla kaydedilir.
 
-Aynı akışı otomatik deneyen test:
-`tests/test_execution.py::test_one_failed_step_fails_the_test_requirement_and_board`.
+Aynı akışı otomatik deneyen testler:
+`tests/test_execution.py::test_one_failed_step_fails_the_test_requirement_and_board` ve
+`tests/test_roles.py::test_qa_analyst_cannot_delete_a_requirement`.

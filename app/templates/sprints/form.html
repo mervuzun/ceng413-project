@@ -1,19 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Edit {{ sprint.name }}{% endblock %}
 {% block content %}
-<p><a href="/sprints/{{ sprint.id }}">&larr; {{ sprint.name }}</a></p>
-<h1>Edit sprint</h1>
-<form class="card" method="post" action="/sprints/{{ sprint.id }}/edit">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label for="name">Name</label>
-  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
-  <label for="goal">Goal</label>
-  <textarea id="goal" name="goal">{{ values.goal or '' }}</textarea>
-  <label for="start_date">Start date</label>
-  <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
-  <label for="end_date">End date</label>
-  <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
-  <button type="submit">Save</button>
-  <a class="button secondary" href="/sprints/{{ sprint.id }}">Cancel</a>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/projects">Projects</a><span>/</span><a href="/projects/{{ sprint.project.id }}/sprints">{{ sprint.project.name }}</a><span>/</span><a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a><span>/</span>Edit</nav>
+<div class="page-head"><div><h1>Edit sprint</h1></div></div>
+<form class="card narrow" method="post" action="/sprints/{{ sprint.id }}/edit">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="form-grid">
+    <div class="full">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+    </div>
+    <div>
+      <label for="start_date">Start date</label>
+      <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
+    </div>
+    <div>
+      <label for="end_date">End date</label>
+      <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
+    </div>
+    <div class="full">
+      <label for="goal">Goal</label>
+      <textarea id="goal" name="goal" rows="3">{{ values.goal or '' }}</textarea>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit">Save</button>
+    <a class="button secondary" href="/sprints/{{ sprint.id }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

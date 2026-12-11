@@ -10,8 +10,8 @@ from app.db import DATABASE_URL
 
 
 def _page_globals(request: Request) -> dict:
-    """Values every page can use (the footer shows which database is in use)."""
-    return {"database": database_label(DATABASE_URL)}
+    """Values every page can use: the signed-in user (top bar) and the database (footer)."""
+    return {"database": database_label(DATABASE_URL), "current_user": getattr(request.state, "user", None)}
 
 
 templates = Jinja2Templates(

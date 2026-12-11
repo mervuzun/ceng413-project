@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Members · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header %}
+{{ project_header(project, "members", access) }}
+
+<div class="section-head">
+  <div>
+    <h2>Members</h2>
+    <p class="subtitle">Everyone here can see the whole project. Their role decides what they can change.</p>
+  </div>
+</div>
+
+<div class="layout">
+  <div>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member</th><th>Role</th><th></th></tr></thead>
+        <tbody>
+        {% for member in members %}
+          <tr>
+            <td>
+              <span class="member">
+                <span class="avatar" aria-hidden="true">{{ member.user.initials }}</span>
+                <span><span class="title-link">{{ member.user.display_name }}</span>{% if member.user_id == me.id %} <span class="muted">(you)</span>{% endif %}
+                  <span class="sub">@{{ member.user.username }}</span></span>
+              </span>
+            </td>
+            <td>
+              {% if access.manage %}
+              <form class="role-form" method="post" action="/projects/{{ project.id }}/members/{{ member.user_id }}/role">
+                <select name="role" aria-label="Role of {{ member.user.display_name }}">
+                  {% for role, label, _ in roles %}<option value="{{ role.value }}" {% if member.role == role.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="secondary small" type="submit">Save</button>
+              </form>
+              {% else %}
+              <span class="badge role">{{ member.role_label }}</span>
+              {% endif %}
+            </td>
+            <td class="row-actions">
+              {% if access.manage %}
+              <form class="inline" method="post" action="/projects/{{ project.id }}/members/{{ member.user_id }}/remove"
+                    onsubmit="return confirm('Remove this member from the project?')">
+                <button class="danger small" type="submit">Remove</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if access.manage %}
+    <div class="card">
+      <h3>Add a member</h3>
+      <form class="inline-form" method="post" action="/projects/{{ project.id }}/members">
+        <div>
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" autocapitalize="none" required placeholder="e.g. mehmet" value="{{ values.username or '' }}">
+        </div>
+        <div>
+          <label for="role">Role</label>
+          <select id="role" name="role">
+            {% for role, label, _ in roles %}<option value="{{ role.value }}" {% if (values.role or 'qa') == role.value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit">Add member</button>
+      </form>
+      <p class="hint">They need an account first. They sign up on the sign-in page and send you their username.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="card">
+    <p class="card-title">What each role can do</p>
+    <dl class="meta">
+      {% for role, label, help in roles %}<dt>{{ label }}</dt><dd>{{ help }}</dd>{% endfor %}
+    </dl>
+  </aside>
+</div>
+{% endblock %}

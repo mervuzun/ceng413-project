@@ -2,22 +2,36 @@
 {% block title %}Board · {{ sprint.name }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header, status_badge %}
-{{ project_header(project, "sprints") }}
-<p><a href="/sprints/{{ sprint.id }}">&larr; {{ sprint.name }}</a></p>
-<h2>Sprint board: {{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
-<p><strong>{{ verified }} of {{ total }}</strong> requirements verified. <span class="muted">Statuses update as soon as a test result is saved.</span></p>
+{{ project_header(project, "sprints", access) }}
+
+<div class="page-head">
+  <div>
+    <h2>Sprint board: {{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
+    <p class="subtitle">{{ sprint.start_date }} → {{ sprint.end_date }} · Statuses update as soon as a test result is saved.</p>
+  </div>
+  <div class="actions"><a class="button secondary" href="/sprints/{{ sprint.id }}">Sprint details</a></div>
+</div>
+
+<div class="card">
+  <div class="split"><span><strong>{{ verified }} of {{ total }}</strong> requirements verified</span><span class="muted">{{ percent.verified }}%</span></div>
+  <div class="progress" role="img" aria-label="{{ verified }} of {{ total }} requirements verified">
+    <span class="ok" style="width: {{ percent.verified }}%"></span><span class="bad" style="width: {{ percent.failed }}%"></span>
+  </div>
+</div>
 
 <div class="board">
   {% for status, requirements in columns %}
-  <section class="column">
-    <h3>{{ status_badge(status) }} <span class="count">{{ requirements | length }}</span></h3>
+  <section class="column column-{{ status }}" aria-label="{{ status }}">
+    <div class="column-head">{{ status_badge(status) }} <span class="count">{{ requirements | length }}</span></div>
     {% for requirement in requirements %}
-      <div class="item">
-        <a href="/requirements/{{ requirement.id }}">{{ requirement.key }}</a> {{ requirement.title }}<br>
-        <span class="muted">{{ requirement.epic.title }} · {{ requirement.test_cases | length }} test(s)</span>
-      </div>
+      <article class="item">
+        <span class="key">{{ requirement.key }}</span>
+        <a class="title-link" href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a>
+        {% set tests = requirement.test_cases | length %}
+        <span class="sub">{{ requirement.epic.title }} · {{ tests }} test{{ "" if tests == 1 else "s" }}</span>
+      </article>
     {% else %}
-      <p class="muted">None</p>
+      <p class="empty-col">None</p>
     {% endfor %}
   </section>
   {% endfor %}

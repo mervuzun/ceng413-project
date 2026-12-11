@@ -1,14 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ "Edit project" if project else "New project" }}{% endblock %}
 {% block content %}
-<h1>{{ "Edit project" if project else "New project" }}</h1>
-<form class="card" method="post" action="{{ '/projects/%d/edit' % project.id if project else '/projects' }}">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/projects">Projects</a><span>/</span>{% if project %}<a href="/projects/{{ project.id }}">{{ project.name }}</a><span>/</span>Edit{% else %}New project{% endif %}</nav>
+<div class="page-head">
+  <div>
+    <h1>{{ "Edit project" if project else "New project" }}</h1>
+    {% if not project %}<p class="subtitle">You become the project manager. Add your team on the Members tab afterwards.</p>{% endif %}
+  </div>
+</div>
+<form class="card narrow" method="post" action="{{ '/projects/%d/edit' % project.id if project else '/projects' }}">
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <label for="name">Name</label>
-  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+  <input type="text" id="name" name="name" maxlength="200" required autofocus value="{{ values.name or '' }}">
   <label for="description">Description</label>
-  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
-  <button type="submit">Save</button>
-  <a class="button secondary" href="{{ '/projects/%d' % project.id if project else '/projects' }}">Cancel</a>
+  <textarea id="description" name="description" rows="4">{{ values.description or '' }}</textarea>
+  <div class="form-actions">
+    <button type="submit">{{ "Save" if project else "Create project" }}</button>
+    <a class="button secondary" href="{{ '/projects/%d' % project.id if project else '/projects' }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

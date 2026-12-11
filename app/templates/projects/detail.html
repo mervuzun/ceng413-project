@@ -2,51 +2,109 @@
 {% block title %}{{ project.name }}{% endblock %}
 {% block content %}
 {% from "_macros.html" import project_header %}
-{{ project_header(project, "epics") }}
-{% if project.description %}<p>{{ project.description }}</p>{% endif %}
-
-<div>
-  {% if not project.archived %}<a class="button secondary" href="/projects/{{ project.id }}/edit">Edit</a>{% endif %}
+{% call project_header(project, "overview", access) %}
+  {% if access.manage %}<a class="button secondary" href="/projects/{{ project.id }}/edit">Edit project</a>{% endif %}
+  {% if access.can_manage %}
   <form class="inline" method="post" action="/projects/{{ project.id }}/archive">
     <button class="secondary" type="submit">{{ "Restore" if project.archived else "Archive" }}</button>
   </form>
+  {% endif %}
+{% endcall %}
+
+{% if project.description %}<p class="lead text">{{ project.description }}</p>{% endif %}
+
+<div class="stats">
+  <div class="stat">
+    <div class="label">Requirements</div>
+    <div class="value">{{ stats.total }}</div>
+    <div class="foot">{{ stats.cases }} test case{{ "" if stats.cases == 1 else "s" }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Verified</div>
+    <div class="value ok">{{ stats.counts.verified }}</div>
+    <div class="foot">{{ stats.percent.verified }}% of requirements</div>
+  </div>
+  <div class="stat">
+    <div class="label">Failed</div>
+    <div class="value bad">{{ stats.counts.failed }}</div>
+    <div class="foot">{{ stats.percent.failed }}% of requirements</div>
+  </div>
+  <div class="stat">
+    <div class="label">Waiting for tests</div>
+    <div class="value neutral">{{ stats.counts.waiting }}</div>
+    <div class="foot">{{ stats.percent.waiting }}% of requirements</div>
+  </div>
 </div>
 
-<h2>Epics</h2>
+<div class="card">
+  <div class="split">
+    <h3>Verification progress</h3>
+    {% if stats.active_sprint %}
+      <span class="muted">Active sprint: <a href="/sprints/{{ stats.active_sprint.id }}/board">{{ stats.active_sprint.name }}</a></span>
+    {% else %}
+      <span class="muted">No active sprint</span>
+    {% endif %}
+  </div>
+  <div class="progress" role="img" aria-label="{{ stats.counts.verified }} verified, {{ stats.counts.failed }} failed, {{ stats.counts.waiting }} waiting">
+    <span class="ok" style="width: {{ stats.percent.verified }}%"></span><span class="bad" style="width: {{ stats.percent.failed }}%"></span>
+  </div>
+  <div class="legend">
+    <span><i class="ok"></i>Verified {{ stats.counts.verified }}</span>
+    <span><i class="bad"></i>Failed {{ stats.counts.failed }}</span>
+    <span><i class="neutral"></i>Waiting {{ stats.counts.waiting }}</span>
+    <span>Statuses come from the latest test runs, never typed in.</span>
+  </div>
+</div>
+
+<div class="section-head">
+  <div><h2>Epics</h2><p class="subtitle">Sorted by priority. Every requirement belongs to one epic.</p></div>
+</div>
 {% set epics = project.epics_by_priority() %}
 {% if epics %}
-<table>
-  <thead><tr><th>Priority</th><th>Title</th><th>Description</th><th></th></tr></thead>
-  <tbody>
-  {% for epic in epics %}
-    <tr>
-      <td><span class="badge {{ epic.priority }}">{{ epic.priority }}</span></td>
-      <td>{{ epic.title }}</td>
-      <td class="muted">{{ epic.description }}</td>
-      <td>{% if not project.archived %}<a href="/epics/{{ epic.id }}/edit">Edit</a>{% endif %}</td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Priority</th><th>Epic</th><th class="num">Requirements</th><th></th></tr></thead>
+    <tbody>
+    {% for epic in epics %}
+      <tr>
+        <td><span class="badge {{ epic.priority }}">{{ epic.priority }}</span></td>
+        <td><span class="title-link">{{ epic.title }}</span>{% if epic.description %}<span class="sub">{{ epic.description }}</span>{% endif %}</td>
+        <td class="num"><a href="/projects/{{ project.id }}/requirements?epic={{ epic.id }}">{{ epic.requirements | length }}</a></td>
+        <td class="row-actions">{% if access.manage %}<a class="button secondary small" href="/epics/{{ epic.id }}/edit">Edit</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% else %}
-<p class="muted">No epics yet.</p>
+<div class="empty"><strong>No epics yet</strong>{{ "Add the first epic below." if access.manage else "The project manager adds epics." }}</div>
 {% endif %}
 
-{% if not project.archived %}
-<form class="card" method="post" action="/projects/{{ project.id }}/epics">
-  <h3>Add epic</h3>
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label for="title">Title</label>
-  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
-  <label for="priority">Priority</label>
-  <select id="priority" name="priority">
-    {% for priority in priorities %}
-      <option value="{{ priority.value }}" {% if (values.priority or 'medium') == priority.value %}selected{% endif %}>{{ priority.value }}</option>
-    {% endfor %}
-  </select>
-  <label for="description">Description</label>
-  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
-  <button type="submit">Add epic</button>
-</form>
+{% if access.manage %}
+<details class="card"{% if error or not epics %} open{% endif %}>
+  <summary>Add epic</summary>
+  <form method="post" action="/projects/{{ project.id }}/epics">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <div class="form-grid">
+      <div>
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+      </div>
+      <div>
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority">
+          {% for priority in priorities %}
+            <option value="{{ priority.value }}" {% if (values.priority or 'medium') == priority.value %}selected{% endif %}>{{ priority.value | capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="full">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3">{{ values.description or '' }}</textarea>
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit">Add epic</button></div>
+  </form>
+</details>
 {% endif %}
 {% endblock %}

@@ -9,16 +9,30 @@
 {% if run %}{{ run.executed_at.strftime("%Y-%m-%d %H:%M") }} UTC by {{ run.executed_by }}{% else %}not run yet{% endif %}
 {%- endmacro %}
 
-{# Title and tabs at the top of every page that belongs to one project. #}
-{% macro project_header(project, tab) -%}
-<p><a href="/projects">&larr; Projects</a></p>
-<h1>{{ project.name }} {% if project.archived %}<span class="badge">archived</span>{% endif %}</h1>
-<nav class="tabs">
-  <a href="/projects/{{ project.id }}"{% if tab == "epics" %} class="active"{% endif %}>Epics</a>
-  <a href="/projects/{{ project.id }}/requirements"{% if tab == "requirements" %} class="active"{% endif %}>Requirements</a>
-  <a href="/projects/{{ project.id }}/testcases"{% if tab == "testcases" %} class="active"{% endif %}>Test cases</a>
-  <a href="/projects/{{ project.id }}/sprints"{% if tab == "sprints" %} class="active"{% endif %}>Sprints</a>
-  <a href="/projects/{{ project.id }}/trace"{% if tab == "trace" %} class="active"{% endif %}>Traceability</a>
+{# Breadcrumb, title, the user's role and the tabs at the top of every page of one project.
+   Buttons for the title row can be passed in with {% call project_header(...) %}...{% endcall %}. #}
+{% macro project_header(project, tab, access=none) -%}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/projects">Projects</a><span>/</span>{{ project.name }}</nav>
+<div class="page-head">
+  <div>
+    <h1>{{ project.name }}{% if project.archived %} <span class="badge archived">archived</span>{% endif %}</h1>
+    {% if access %}<p class="subtitle">Your role: <span class="badge role">{{ access.role_label }}</span></p>{% endif %}
+  </div>
+  {% if caller is defined %}<div class="actions">{{ caller() }}</div>{% endif %}
+</div>
+<nav class="tabs" aria-label="Project">
+  {% for key, label, path in [
+      ("overview", "Overview", ""),
+      ("requirements", "Requirements", "/requirements"),
+      ("testcases", "Test cases", "/testcases"),
+      ("sprints", "Sprints", "/sprints"),
+      ("trace", "Traceability", "/trace"),
+      ("members", "Members", "/members")] %}
+  <a href="/projects/{{ project.id }}{{ path }}"{% if tab == key %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
 </nav>
-{% if project.archived %}<p class="muted">This project is archived and read-only. Restore it on the Epics tab to change it.</p>{% endif %}
+{% if project.archived %}
+<div class="notice">This project is archived and read-only.
+  {% if access and access.can_manage %}Restore it on the Overview tab to change it.{% else %}Only its project manager can restore it.{% endif %}</div>
+{% endif %}
 {%- endmacro %}
