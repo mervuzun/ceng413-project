@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Runs of {{ case.key }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, run_label, status_badge %}
+{{ project_header(project, "testcases") }}
+<p><a href="/testcases/{{ case.id }}">&larr; {{ case.key }}: {{ case.title }}</a></p>
+<h2>Run history of {{ case.key }}</h2>
+<p>Current status: {{ status_badge(status) }} <span class="muted">(decided by the latest run)</span></p>
+{% if not project.archived and case.steps %}<p><a class="button" href="/testcases/{{ case.id }}/run">Run again</a></p>{% endif %}
+
+{% for number, run, status_of_run in runs %}
+<div class="card" id="run-{{ run.id }}">
+  <h3>Run {{ number }} {{ status_badge(status_of_run) }} {% if loop.first %}<span class="badge">latest</span>{% endif %}</h3>
+  <p class="muted">{{ run_label(run) }}</p>
+  <table>
+    <thead><tr><th>#</th><th>Action</th><th>Expected result</th><th>Result</th><th>Actual result</th></tr></thead>
+    <tbody>
+    {% for result in run.results %}
+      <tr>
+        <td>{{ result.position }}</td>
+        <td class="text">{{ result.action }}</td>
+        <td class="text">{{ result.expected }}</td>
+        <td>{{ status_badge(result.outcome or "not_run") }}</td>
+        <td class="text muted">{{ result.actual }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">This test case has not run yet.</p>
+{% endfor %}
+{% endblock %}

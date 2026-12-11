@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Requirements · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, status_badge %}
+{{ project_header(project, "requirements") }}
+
+<form class="filters" method="get" action="/projects/{{ project.id }}/requirements">
+  <div>
+    <label for="filter-epic">Epic</label>
+    <select id="filter-epic" name="epic">
+      <option value="">All epics</option>
+      {% for epic in epics %}
+        <option value="{{ epic.id }}" {% if epic_filter == epic.id|string %}selected{% endif %}>{{ epic.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="filter-status">Status</label>
+    <select id="filter-status" name="status">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+        <option value="{{ status.value }}" {% if status_filter == status.value %}selected{% endif %}>{{ status.value }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <button class="secondary" type="submit">Filter</button>
+    {% if epic_filter or status_filter %}<a class="button secondary" href="/projects/{{ project.id }}/requirements">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% if rows %}
+<table>
+  <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Tests</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for requirement, status in rows %}
+    <tr>
+      <td>{{ requirement.key }}</td>
+      <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+      <td class="muted">{{ requirement.epic.title }}</td>
+      <td>{{ requirement.test_cases | length }}</td>
+      <td>{{ status_badge(status) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ "No requirement matches the filter." if (epic_filter or status_filter) else "No requirements yet." }}</p>
+{% endif %}
+
+{% if not project.archived %}
+  {% if epics %}
+  <form class="card" method="post" action="/projects/{{ project.id }}/requirements">
+    <h3>Add requirement</h3>
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <label for="epic_id">Epic</label>
+    <select id="epic_id" name="epic_id">
+      {% for epic in epics %}
+        <option value="{{ epic.id }}" {% if values.epic_id == epic.id|string %}selected{% endif %}>{{ epic.title }}</option>
+      {% endfor %}
+    </select>
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+    <label for="description">Description</label>
+    <textarea id="description" name="description">{{ values.description or '' }}</textarea>
+    <label for="acceptance_criteria">Acceptance criteria</label>
+    <textarea id="acceptance_criteria" name="acceptance_criteria" required>{{ values.acceptance_criteria or '' }}</textarea>
+    <button type="submit">Add requirement</button>
+  </form>
+  {% else %}
+  <div class="card">
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    <p>Every requirement belongs to an epic. Add an epic on the <a href="/projects/{{ project.id }}">Epics</a> tab first.</p>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

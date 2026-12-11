@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Traceability · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, run_label, status_badge %}
+{{ project_header(project, "trace") }}
+<p class="muted">Epic → requirement → test case → step → the step's result in the latest run.</p>
+
+{% for node in tree %}
+<div class="card">
+  <h3><span class="badge {{ node.epic.priority }}">{{ node.epic.priority }}</span> {{ node.epic.title }}</h3>
+  {% if node.requirements %}
+  <ul class="trace">
+    {% for req in node.requirements %}
+    <li>
+      <a href="/requirements/{{ req.requirement.id }}">{{ req.requirement.key }}</a> {{ req.requirement.title }} {{ status_badge(req.status) }}
+      <ul>
+        {% for item in req.cases %}
+        <li>
+          <a href="/testcases/{{ item.case.id }}">{{ item.case.key }}</a> {{ item.case.title }} {{ status_badge(item.status) }}
+          <span class="muted">· {{ run_label(item.run) }}</span>
+          {% if item.steps %}
+          <ul>
+            {% for step, result in item.steps %}
+            <li>
+              {{ step.position }}. {{ step.action }} →
+              {% if result and result.outcome %}{{ status_badge(result.outcome) }}{% if result.actual %} <span class="muted">"{{ result.actual }}"</span>{% endif %}
+              {% else %}<span class="muted">no result</span>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% else %}
+        <li class="muted">No test cases linked.</li>
+        {% endfor %}
+      </ul>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No requirements under this epic.</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">No epics yet.</p>
+{% endfor %}
+
+{% if unlinked %}
+<div class="card">
+  <h3>Test cases not linked to any requirement</h3>
+  <ul>
+    {% for case in unlinked %}<li><a href="/testcases/{{ case.id }}">{{ case.key }}</a> {{ case.title }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

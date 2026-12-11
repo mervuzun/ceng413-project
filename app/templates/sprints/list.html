@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sprints · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, status_badge %}
+{{ project_header(project, "sprints") }}
+
+{% if sprints %}
+<table>
+  <thead><tr><th>Sprint</th><th>Dates</th><th>Requirements</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {% for sprint in sprints %}
+    <tr>
+      <td><a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a></td>
+      <td class="muted">{{ sprint.start_date }} → {{ sprint.end_date }}</td>
+      <td>{{ sprint.requirements | length }}</td>
+      <td>{{ status_badge(sprint.state) }}</td>
+      <td><a href="/sprints/{{ sprint.id }}/board">Board</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No sprints yet.</p>
+{% endif %}
+
+{% if not project.archived %}
+<form class="card" method="post" action="/projects/{{ project.id }}/sprints">
+  <h3>Add sprint</h3>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="name">Name</label>
+  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+  <label for="goal">Goal</label>
+  <textarea id="goal" name="goal">{{ values.goal or '' }}</textarea>
+  <label for="start_date">Start date</label>
+  <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
+  <label for="end_date">End date</label>
+  <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
+  <button type="submit">Add sprint</button>
+</form>
+{% endif %}
+{% endblock %}

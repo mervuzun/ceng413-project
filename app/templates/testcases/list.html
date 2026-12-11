@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Test cases · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, status_badge %}
+{{ project_header(project, "testcases") }}
+
+{% if rows %}
+<table>
+  <thead><tr><th>ID</th><th>Test case</th><th>Steps</th><th>Requirements</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for case, status in rows %}
+    <tr>
+      <td>{{ case.key }}</td>
+      <td><a href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
+      <td>{{ case.steps | length }}</td>
+      <td class="muted">
+        {% for requirement in case.requirements %}{{ requirement.key }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}
+      </td>
+      <td>{{ status_badge(status) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No test cases yet.</p>
+{% endif %}
+
+{% if not project.archived %}
+<form class="card" method="post" action="/projects/{{ project.id }}/testcases">
+  <h3>Add test case</h3>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="title">Title</label>
+  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+  <label for="preconditions">Preconditions</label>
+  <textarea id="preconditions" name="preconditions">{{ values.preconditions or '' }}</textarea>
+  <button type="submit">Add test case</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{# Small building blocks shared by every page. Import inside a block:
+   {% from "_macros.html" import project_header, status_badge %} #}
+
+{% macro status_badge(status) -%}
+<span class="badge status-{{ status }}">{{ status | replace("_", " ") }}</span>
+{%- endmacro %}
+
+{% macro run_label(run) -%}
+{% if run %}{{ run.executed_at.strftime("%Y-%m-%d %H:%M") }} UTC by {{ run.executed_by }}{% else %}not run yet{% endif %}
+{%- endmacro %}
+
+{# Title and tabs at the top of every page that belongs to one project. #}
+{% macro project_header(project, tab) -%}
+<p><a href="/projects">&larr; Projects</a></p>
+<h1>{{ project.name }} {% if project.archived %}<span class="badge">archived</span>{% endif %}</h1>
+<nav class="tabs">
+  <a href="/projects/{{ project.id }}"{% if tab == "epics" %} class="active"{% endif %}>Epics</a>
+  <a href="/projects/{{ project.id }}/requirements"{% if tab == "requirements" %} class="active"{% endif %}>Requirements</a>
+  <a href="/projects/{{ project.id }}/testcases"{% if tab == "testcases" %} class="active"{% endif %}>Test cases</a>
+  <a href="/projects/{{ project.id }}/sprints"{% if tab == "sprints" %} class="active"{% endif %}>Sprints</a>
+  <a href="/projects/{{ project.id }}/trace"{% if tab == "trace" %} class="active"{% endif %}>Traceability</a>
+</nav>
+{% if project.archived %}<p class="muted">This project is archived and read-only. Restore it on the Epics tab to change it.</p>{% endif %}
+{%- endmacro %}

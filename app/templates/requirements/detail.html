@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ requirement.key }} · {{ requirement.title }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, run_label, status_badge %}
+{{ project_header(project, "requirements") }}
+
+<h2>{{ requirement.key }}: {{ requirement.title }} {{ status_badge(status) }}</h2>
+<p class="muted">
+  Epic: {{ requirement.epic.title }} <span class="badge {{ requirement.epic.priority }}">{{ requirement.epic.priority }}</span>
+  {% if requirement.sprints %}
+    · Sprints:
+    {% for sprint in requirement.sprints %}<a href="/sprints/{{ sprint.id }}">{{ sprint.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+  {% endif %}
+</p>
+{% if not project.archived %}<a class="button secondary" href="/requirements/{{ requirement.id }}/edit">Edit</a>{% endif %}
+
+<div class="card">
+  <h3>Description</h3>
+  {% if requirement.description %}<p class="text">{{ requirement.description }}</p>{% else %}<p class="muted">No description.</p>{% endif %}
+  <h3>Acceptance criteria</h3>
+  <p class="text">{{ requirement.acceptance_criteria }}</p>
+</div>
+
+<h3>Linked test cases</h3>
+{% if cases %}
+<table>
+  <thead><tr><th>ID</th><th>Test case</th><th>Latest run</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for case, case_status, run in cases %}
+    <tr>
+      <td>{{ case.key }}</td>
+      <td><a href="/testcases/{{ case.id }}">{{ case.title }}</a></td>
+      <td class="muted">{{ run_label(run) }}</td>
+      <td>{{ status_badge(case_status) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No test cases linked yet, so this requirement is waiting for tests. Link it from a test case's page.</p>
+{% endif %}
+{% endblock %}

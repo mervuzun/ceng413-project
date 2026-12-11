@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ sprint.name }}{% endblock %}
+{% block content %}
+<p><a href="/sprints/{{ sprint.id }}">&larr; {{ sprint.name }}</a></p>
+<h1>Edit sprint</h1>
+<form class="card" method="post" action="/sprints/{{ sprint.id }}/edit">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="name">Name</label>
+  <input type="text" id="name" name="name" maxlength="200" required value="{{ values.name or '' }}">
+  <label for="goal">Goal</label>
+  <textarea id="goal" name="goal">{{ values.goal or '' }}</textarea>
+  <label for="start_date">Start date</label>
+  <input type="date" id="start_date" name="start_date" required value="{{ values.start_date or '' }}">
+  <label for="end_date">End date</label>
+  <input type="date" id="end_date" name="end_date" required value="{{ values.end_date or '' }}">
+  <button type="submit">Save</button>
+  <a class="button secondary" href="/sprints/{{ sprint.id }}">Cancel</a>
+</form>
+{% endblock %}

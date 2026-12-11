@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ sprint.name }} · {{ project.name }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import project_header, status_badge %}
+{{ project_header(project, "sprints") }}
+{% set editable = not project.archived and sprint.state != "closed" %}
+
+<h2>{{ sprint.name }} {{ status_badge(sprint.state) }}</h2>
+<p class="muted">{{ sprint.start_date }} → {{ sprint.end_date }}</p>
+{% if sprint.goal %}<p class="text">{{ sprint.goal }}</p>{% endif %}
+<div>
+  <a class="button" href="/sprints/{{ sprint.id }}/board">Sprint board</a>
+  {% if editable %}
+    <a class="button secondary" href="/sprints/{{ sprint.id }}/edit">Edit</a>
+    <form class="inline" method="post" action="/sprints/{{ sprint.id }}/advance">
+      <button class="secondary" type="submit">{{ "Start sprint" if sprint.state == "planned" else "Close sprint" }}</button>
+    </form>
+  {% endif %}
+</div>
+{% if sprint.state == "closed" %}<p class="muted">This sprint is closed and can no longer change.</p>{% endif %}
+
+<h3>Requirements in this sprint</h3>
+{% if rows %}
+<table>
+  <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for requirement, status in rows %}
+    <tr>
+      <td>{{ requirement.key }}</td>
+      <td><a href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a></td>
+      <td class="muted">{{ requirement.epic.title }}</td>
+      <td>{{ status_badge(status) }}</td>
+      <td>
+        {% if editable %}
+        <form class="inline" method="post" action="/sprints/{{ sprint.id }}/requirements/{{ requirement.id }}/remove">
+          <button class="secondary" type="submit">Remove</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No requirements in this sprint yet.</p>
+{% endif %}
+
+{% if editable %}
+<form class="card" method="post" action="/sprints/{{ sprint.id }}/requirements">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if addable %}
+    <label for="requirement_id">Add requirement</label>
+    <select id="requirement_id" name="requirement_id">
+      {% for requirement in addable %}<option value="{{ requirement.id }}">{{ requirement.key }}: {{ requirement.title }}</option>{% endfor %}
+    </select>
+    <button type="submit">Add to sprint</button>
+  {% else %}
+    <p class="muted">Every requirement of this project is already in this sprint, or there are none yet.</p>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

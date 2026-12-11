@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ case.key }}{% endblock %}
+{% block content %}
+<p><a href="/testcases/{{ case.id }}">&larr; {{ case.key }}</a></p>
+<h1>Edit {{ case.key }}</h1>
+<form class="card" method="post" action="/testcases/{{ case.id }}/edit">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="title">Title</label>
+  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+  <label for="preconditions">Preconditions</label>
+  <textarea id="preconditions" name="preconditions">{{ values.preconditions or '' }}</textarea>
+  <button type="submit">Save</button>
+  <a class="button secondary" href="/testcases/{{ case.id }}">Cancel</a>
+</form>
+{% endblock %}

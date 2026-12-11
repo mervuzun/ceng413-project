@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ requirement.key }}{% endblock %}
+{% block content %}
+<p><a href="/requirements/{{ requirement.id }}">&larr; {{ requirement.key }}</a></p>
+<h1>Edit {{ requirement.key }}</h1>
+<form class="card" method="post" action="/requirements/{{ requirement.id }}/edit">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label for="epic_id">Epic</label>
+  <select id="epic_id" name="epic_id">
+    {% for epic in epics %}
+      <option value="{{ epic.id }}" {% if values.epic_id == epic.id|string %}selected{% endif %}>{{ epic.title }}</option>
+    {% endfor %}
+  </select>
+  <label for="title">Title</label>
+  <input type="text" id="title" name="title" maxlength="200" required value="{{ values.title or '' }}">
+  <label for="description">Description</label>
+  <textarea id="description" name="description">{{ values.description or '' }}</textarea>
+  <label for="acceptance_criteria">Acceptance criteria</label>
+  <textarea id="acceptance_criteria" name="acceptance_criteria" required>{{ values.acceptance_criteria or '' }}</textarea>
+  <button type="submit">Save</button>
+  <a class="button secondary" href="/requirements/{{ requirement.id }}">Cancel</a>
+</form>
+{% endblock %}
