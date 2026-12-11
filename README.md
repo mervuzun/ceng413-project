@@ -40,8 +40,8 @@ where it is implemented and tested, so a change to a requirement shows what to t
 
 | ID | Requirement | Status | Code / tests |
 |---|---|---|---|
-| FR-09 | QA analyst creates and edits a test case (title, preconditions). | Done | `app/testcases/`, `tests/test_testcases.py` |
-| FR-10 | QA analyst links a test case to one or more requirements and can remove a link. | Done | same |
+| FR-09 | QA analyst creates and edits a test case (title, preconditions). Requirements can be linked already in the create form (optional). | Done | `app/testcases/`, `tests/test_testcases.py` |
+| FR-10 | QA analyst links a test case to one or more requirements and can remove a link. Links can also be made while creating the test case. | Done | same |
 | FR-11 | QA analyst adds steps to a test case, each with an action and an expected result. | Done | same |
 | FR-12 | QA analyst edits, deletes and reorders steps; the order is kept. | Done | same |
 | FR-13 | QA analyst copies a test case with its steps and requirement links into a new test case. | Done | same |

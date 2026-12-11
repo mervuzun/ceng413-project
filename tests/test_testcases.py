@@ -1,6 +1,17 @@
 """Test cases, steps and requirement links (FR-09..13) through the real HTTP routes."""
 
-from helpers import add_step, link, new_case, new_epic, new_id, new_project, new_requirement, run, step_ids
+from helpers import (
+    add_member,
+    add_step,
+    link,
+    new_case,
+    new_epic,
+    new_id,
+    new_project,
+    new_requirement,
+    run,
+    step_ids,
+)
 
 ACTIONS = ("Open login", "Type password", "Press enter")
 
@@ -59,6 +70,60 @@ def test_cannot_link_a_requirement_of_another_project(client):
     case = new_case(client, new_project(client, "Mine"))
     response = client.post(f"/testcases/{case}/requirements", data={"requirement_id": str(foreign)})
     assert response.status_code == 400 and "Pick a requirement of this project." in response.text
+
+
+def create_case(client, project, requirement_ids=()):
+    """Post the Add test case form with some requirement boxes ticked."""
+    data = {"title": "Sign in", "requirement_ids": [str(i) for i in requirement_ids]}
+    return client.post(f"/projects/{project}/testcases", data=data, follow_redirects=False)
+
+
+def test_create_without_requirements_links_nothing(client):
+    project = new_project(client)
+    assert "No requirements yet" in client.get(f"/projects/{project}/testcases").text
+    requirement = new_requirement(client, project, new_epic(client, project))
+    case = new_id(create_case(client, project))
+    assert f"TC-{case}" not in client.get(f"/requirements/{requirement}").text
+
+
+def test_create_with_one_requirement_links_it(client):
+    project = new_project(client)
+    epic = new_epic(client, project)
+    picked = new_requirement(client, project, epic, "Sign in")
+    other = new_requirement(client, project, epic, "Sign out")
+    case = new_id(create_case(client, project, [picked]))
+    assert f"TC-{case}" in client.get(f"/requirements/{picked}").text
+    assert f"TC-{case}" not in client.get(f"/requirements/{other}").text
+
+
+def test_create_with_two_requirements_links_both_once(client):
+    project = new_project(client)
+    epic = new_epic(client, project)
+    first = new_requirement(client, project, epic, "Sign in")
+    second = new_requirement(client, project, epic, "Sign out")
+    case = new_id(create_case(client, project, [first, second, first]))  # first twice: one link
+    page = client.get(f"/testcases/{case}").text
+    assert f"REQ-{first}" in page and f"REQ-{second}" in page
+    assert client.get(f"/projects/{project}/testcases").text.count(f"REQ-{first}") == 1
+
+
+def test_create_with_a_requirement_of_another_project_is_400(client):
+    other = new_project(client, "Other")
+    foreign = new_requirement(client, other, new_epic(client, other))
+    project = new_project(client, "Mine")
+    own = new_requirement(client, project, new_epic(client, project))
+    response = create_case(client, project, [own, foreign])
+    assert response.status_code == 400 and "Pick requirements of this project only." in response.text
+    assert f'value="{own}" checked' in response.text  # the ticked box stays ticked
+    assert "TC-" not in client.get(f"/projects/{project}/testcases").text  # nothing was created
+
+
+def test_only_qa_and_pm_create_a_linked_test_case(client, browser):
+    project = new_project(client)
+    requirement = new_requirement(client, project, new_epic(client, project))
+    analyst = browser("bora", "Bora Analyst")
+    add_member(client, project, "bora", "analyst")
+    assert create_case(analyst, project, [requirement]).status_code == 403
 
 
 def test_steps_keep_their_order(client):

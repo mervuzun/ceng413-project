@@ -43,6 +43,14 @@
     <label for="preconditions">Preconditions</label>
     <textarea id="preconditions" name="preconditions" rows="3">{{ values.preconditions or '' }}</textarea>
     <p class="hint">What must be true before the first step, e.g. "A user with a known password exists".</p>
+    <fieldset class="checks">
+      <legend>Link requirements (optional)</legend>
+      {% for requirement in requirements %}
+        <label class="check"><input type="checkbox" name="requirement_ids" value="{{ requirement.id }}"{% if requirement.id|string in (values.requirement_ids or []) %} checked{% endif %}> {{ requirement.title }}</label>
+      {% else %}
+        <p class="hint">No requirements yet. You can link them later on the test case page.</p>
+      {% endfor %}
+    </fieldset>
     <div class="form-actions"><button type="submit">Add test case</button></div>
   </form>
 </details>

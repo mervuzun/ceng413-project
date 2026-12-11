@@ -5,7 +5,9 @@ moving swaps a step with its neighbour, so the numbers never have gaps.
 QA analysts and project managers may change test cases; business analysts get 403 (OPT-1).
 """
 
-from fastapi import APIRouter, HTTPException, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Form, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth.access import Access, Action, project_access
@@ -29,6 +31,8 @@ from app.testcases.models import TestCase, TestStep, cases_of_project
 from app.web import templates
 
 router = APIRouter()
+
+FormList = Annotated[list[str] | None, Form()]  # a form field that may repeat, e.g. checkboxes
 
 
 def get_case_or_404(session: Session, case_id: int) -> TestCase:
@@ -66,7 +70,14 @@ def render_list(
     status_code: int = 200,
 ):
     rows = [(case, case_live_status(case)) for case in cases_of_project(session, project.id)]
-    context = {"project": project, "access": access, "rows": rows, "values": values or {}, "error": error}
+    context = {
+        "project": project,
+        "access": access,
+        "rows": rows,
+        "requirements": requirements_of_project(session, project.id),  # for the form's checkboxes
+        "values": values or {},
+        "error": error,
+    }
     return templates.TemplateResponse(request, "testcases/list.html", context, status_code=status_code)
 
 
@@ -84,16 +95,22 @@ def create_case(
     project_id: int,
     title: FormText = "",
     preconditions: FormText = "",
+    requirement_ids: FormList = None,
 ):
-    """FR-09: a QA analyst creates a test case."""
+    """FR-09: a QA analyst creates a test case. FR-10: optionally linked at once to requirements."""
     project = get_project_or_404(session, project_id)
     access = project_access(session, project, user, Action.EDIT_TESTS)
     ensure_not_archived(project)
     values = {"title": title.strip(), "preconditions": preconditions.strip()}
+    picked = {value.strip() for value in requirement_ids or [] if value.strip()}  # a set: twice counts once
+    own = requirements_of_project(session, project.id)
     error = validate_title(values["title"], "Title")
+    if not error and not picked <= {str(requirement.id) for requirement in own}:
+        error = "Pick requirements of this project only."
     if error:
-        return render_list(request, session, project, access, values=values, error=error, status_code=400)
-    case = TestCase(project=project, **values)
+        shown = values | {"requirement_ids": picked}  # keep the ticked boxes ticked
+        return render_list(request, session, project, access, values=shown, error=error, status_code=400)
+    case = TestCase(project=project, requirements=[r for r in own if str(r.id) in picked], **values)
     session.add(case)
     session.commit()
     return redirect_to(f"/testcases/{case.id}")
