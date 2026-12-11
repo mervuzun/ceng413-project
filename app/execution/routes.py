@@ -14,7 +14,7 @@ from app.auth.access import Access, Action, project_access
 from app.auth.models import User
 from app.auth.sessions import CurrentUser
 from app.common import SessionDep, ensure_not_archived, get_or_404, get_project_or_404, redirect_to
-from app.execution.live_status import case_live_status, latest_run, requirement_live_status, run_status
+from app.execution.live_status import case_live_status, latest_run, numbered_runs, requirement_live_status
 from app.execution.models import StepResult, TestRun
 from app.projects.models import Project
 from app.sprints.models import Sprint
@@ -126,13 +126,12 @@ def save_run(
 def run_history(request: Request, session: SessionDep, user: CurrentUser, case_id: int):
     """Every run of a test case, newest first. The newest one decides the status."""
     case = get_case_or_404(session, case_id)
-    numbered = [(number, run, run_status(run)) for number, run in enumerate(case.runs, start=1)]
     context = {
         "project": case.project,
         "access": project_access(session, case.project, user),
         "case": case,
         "status": case_live_status(case),
-        "runs": list(reversed(numbered)),
+        "runs": numbered_runs(case),
     }
     return templates.TemplateResponse(request, "execution/history.html", context)
 

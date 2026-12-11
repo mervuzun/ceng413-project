@@ -114,6 +114,47 @@ def test_deleted_step_keeps_history_and_new_step_starts_empty(client):
     assert "Action 1" in history and "Old failure" in history  # the old run is unchanged
 
 
+def test_run_history_card_without_runs(client):
+    _, _, case, _ = setup_linked(client, steps=1)
+    page = client.get(f"/testcases/{case}").text
+    assert "Not run yet. Runs show up here." in page
+    assert f'class="button secondary" href="/testcases/{case}/runs">Run history (0)</a>' in page
+
+
+def test_run_history_card_shows_the_last_three_runs_newest_first(client):
+    _, _, case, _ = setup_linked(client, steps=1)
+    for outcome in ("failed", "passed", "failed", "passed"):
+        run(client, case, [outcome])
+
+    page = client.get(f"/testcases/{case}").text
+    assert "Not run yet" not in page
+    assert 'Run 4 <span class="badge role">latest</span>' in page
+    assert "Run 3" in page and "Run 2" in page and "Run 1" not in page  # only the last three
+    assert page.index("Run 4") < page.index("Run 3") < page.index("Run 2")
+    assert page.count('<span class="badge role">latest</span>') == 1
+
+
+def test_run_history_links_go_to_the_history_page(client):
+    _, _, case, _ = setup_linked(client, steps=1)
+    run(client, case, ["passed"])
+    page = client.get(f"/testcases/{case}").text
+    assert f'class="button secondary" href="/testcases/{case}/runs">Run history (1)</a>' in page
+    assert f'<a href="/testcases/{case}/runs">View all runs</a>' in page
+    assert "Run 1" in client.get(f"/testcases/{case}/runs").text
+
+
+def test_a_member_who_cannot_run_tests_sees_the_run_history(client, browser):
+    project, _, case, _ = setup_linked(client, steps=1)
+    run(client, case, ["failed"])
+    analyst = browser("bora", "Bora Analyst")
+    add_member(client, project, "bora", "analyst")
+
+    page = analyst.get(f"/testcases/{case}").text
+    assert f'href="/testcases/{case}/runs">Run history (1)</a>' in page
+    assert 'Run 1 <span class="badge role">latest</span>' in page
+    assert analyst.get(f"/testcases/{case}/runs").status_code == 200
+
+
 def test_requirement_page_lists_tests_with_latest_result(client, browser):
     """FR-08: two linked tests, one passed and one failed, so the requirement failed."""
     project, requirement, case, _ = setup_linked(client, steps=1)

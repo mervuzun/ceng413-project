@@ -24,7 +24,7 @@ from app.common import (
     validate_title,
 )
 from app.db import TITLE_MAX
-from app.execution.live_status import case_live_status, latest_run, requirement_live_status
+from app.execution.live_status import case_live_status, latest_run, numbered_runs, requirement_live_status
 from app.projects.models import Project
 from app.requirements.models import requirements_of_project
 from app.testcases.models import TestCase, TestStep, cases_of_project
@@ -135,6 +135,7 @@ def render_case(
         "case": case,
         "status": case_live_status(case),
         "run": latest_run(case),
+        "recent_runs": numbered_runs(case)[:3],  # the run history card: newest first
         "linked": [(requirement, requirement_live_status(requirement)) for requirement in case.requirements],
         "linkable": linkable,
         "errors": errors or {},

@@ -26,6 +26,12 @@ def run_status(run: TestRun) -> CaseStatus:
     return case_status([step_outcome(result) for result in run.results])
 
 
+def numbered_runs(test_case: TestCase) -> list[tuple[int, TestRun, CaseStatus]]:
+    """Every run as (number, run, status), newest first; Run 1 is the oldest (FR-23)."""
+    numbered = [(number, run, run_status(run)) for number, run in enumerate(test_case.runs, start=1)]
+    return list(reversed(numbered))
+
+
 def case_live_status(test_case: TestCase) -> CaseStatus:
     """A test case's status comes from its latest run; never run means not run."""
     run = latest_run(test_case)

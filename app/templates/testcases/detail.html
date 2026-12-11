@@ -21,6 +21,7 @@
         <button class="danger" type="submit">Delete</button>
       </form>
     {% endif %}
+    <a class="button secondary" href="/testcases/{{ case.id }}/runs">Run history ({{ case.runs | length }})</a>
   </div>
 </div>
 
@@ -81,6 +82,32 @@
       </form>
     </details>
     {% endif %}
+
+    <section class="card">
+      <div class="split">
+        <h3>Run history</h3>
+        <span class="muted">{{ case.runs | length }} run{{ "" if case.runs | length == 1 else "s" }}</span>
+      </div>
+      {% if recent_runs %}
+      <div class="table-wrap flat">
+        <table>
+          <thead><tr><th>Run</th><th>When and who</th><th>Result</th></tr></thead>
+          <tbody>
+          {% for number, run, status_of_run in recent_runs %}
+            <tr>
+              <td class="nowrap">Run {{ number }}{% if loop.first %} <span class="badge role">latest</span>{% endif %}</td>
+              <td class="muted">{{ run_label(run) }}</td>
+              <td>{{ status_badge(status_of_run) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="muted">Not run yet. Runs show up here.</p>
+      {% endif %}
+      <p><a href="/testcases/{{ case.id }}/runs">View all runs</a></p>
+    </section>
   </div>
 
   <aside>
