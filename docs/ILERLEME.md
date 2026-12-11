@@ -12,8 +12,9 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
   proje bazında rol) kodda ve testli: 98 test geçiyor.
 - Her push'ta CI çalışıyor: `pytest`, `bandit` (kod güvenlik taraması), `pip-audit`
   (bağımlılık açıkları), `docker build`.
-- Canlıda **FR-01..24** var (release 20261211.4). OPT-1 ve yeni arayüz
-  `feat/opt1-roles-ui` dalında; PR merge edilip VibeHub'da build ve deploy yapılınca canlıya çıkar.
+- Canlıda **FR-01..24**, **OPT-1** ve yeni arayüz var (release 20261211.5).
+- Hazır demo hesapları: `demo.pm` (project manager), `demo.ba` (business analyst), `demo.qa`
+  (QA analyst), hepsi "Demo project" içinde. Kurmak için aşağıdaki "Demo hesapları" bölümüne bakın.
 - VibeHub image scan: son build'de critical, high ve medium bulgu yok.
 
 ## Ne yaptık (sırayla)
@@ -25,7 +26,7 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 | 2026-12-11 | libc açığı: Dockerfile'daki tarih satırı Debian güncellemelerini tazeliyor | PR #2 |
 | 2026-12-11 | VibeHub'da ilk deploy (Postgres bağlı), web'e açıldı | VibeHub |
 | 2026-12-11 | Blok 2–5: gereksinim, test case, sprint, test koşturma, canlı durum, pano, geçmiş, izlenebilirlik | PR #3, canlıda (release 20261211.4) |
-| 2026-12-11 | OPT-1: giriş, kayıt, proje bazında rol (PM, business analyst, QA), Members sekmesi, gereksinim silme; tüm sayfalara yeni görünüm | `feat/opt1-roles-ui` PR'ı |
+| 2026-12-11 | OPT-1: giriş, kayıt, proje bazında rol (PM, business analyst, QA), Members sekmesi, gereksinim silme; tüm sayfalara yeni görünüm | PR #4, canlıda (release 20261211.5) |
 
 ## Kod haritası: hangi blok nerede
 
@@ -62,11 +63,9 @@ Her blok klasöründe iki dosya var: `models.py` (veritabanı tabloları) ve `ro
 Teslimden önce:
 
 - [x] Blok 2–5 PR'ı (#3) merge edildi, build ve deploy yapıldı (release 20261211.4), canlıda denendi.
-- [ ] `feat/opt1-roles-ui` PR'ını en az bir kişi incelesin, CI yeşilse merge edin. Sonra VibeHub'da
-  build, logları kontrol, deploy. Canlıda ilk iş: hesap açıp bir form gönderin (giriş ve form
-  kontrolü canlı ortamda çalışıyor mu).
-- [ ] Herkes canlı adreste kendi hesabını açsın; PM olacak kişi projeyi oluşturup diğerlerini
-  Members sekmesinden rolleriyle eklesin.
+- [x] OPT-1 PR'ı (#4) merge edildi, build ve deploy yapıldı (release 20261211.5). Canlıda başka
+  siteden gelen form 403, sitenin kendi formu geçiyor.
+- [ ] Demo hesaplarını canlıda kurun (aşağıda), üç hesapla girip rolleri bir kez deneyin.
 - [ ] Herkes kendi bloğunun kodunu okusun; anlamadığı satırı grupta sorsun. README'deki AI kullanım günlüğünde "review pending" yazan yerleri inceleme bitince güncelleyin.
 - [ ] FR-01..24 ifadelerini birlikte gözden geçirin (README tablosu). Brief'te tam liste yok, numaraları biz verdik; sunumda bunu söyleyin.
 - [ ] Sunum slaytları: her kişi kendi bloğu için 1–2 slayt. Ekran görüntülerini canlı adresten alın.
@@ -114,11 +113,32 @@ Kurallar:
 - AI aracı kullandıysanız ürettiği her satırı okuyun, açıklayabildiğinizden emin olun,
   günlüğe yazın.
 
+## Demo hesapları
+
+`scripts/create_demo_accounts.py` canlı sitede üç hesap ve "Demo project" adlı bir proje kurar.
+Şifreyi çalıştıran kişi bir kez yazar, üç hesabın şifresi aynı olur. Script şifreyi ekrana
+yazmaz, hiçbir yere kaydetmez. Repo klasöründe:
+
+```powershell
+.venv\Scripts\python.exe scripts\create_demo_accounts.py
+```
+
+| Kullanıcı adı | Demo project içindeki rol |
+|---|---|
+| `demo.pm` | Project manager (projeyi o açar) |
+| `demo.ba` | Business analyst |
+| `demo.qa` | QA analyst |
+
+Giriş e-postayla değil kullanıcı adıyla. Script'i tekrar çalıştırmak güvenli: hesaplar ve proje
+varsa yeniden oluşturmaz, aynı şifreyle giriş yapar. Şifreyi repoya ya da bir dosyaya yazmayın;
+site herkese açık, tahmin edilmesi zor bir şifre seçin.
+
 ## Demo senaryosu (hocanın istediği akış)
 
 Canlı adreste, yaklaşık 5 dakika:
 
-0. **Create an account** ile hesap açın (açan kişi oluşturduğu projenin project manager'ı olur).
+0. `demo.pm` ile girin (ya da **Create an account** ile yeni hesap açın; açan kişi oluşturduğu
+   projenin project manager'ı olur).
 1. **Projects → New project**: "Kütüphane uygulaması".
 2. **Overview** sekmesi → **Add epic**: "Giriş", öncelik high.
 3. **Requirements** sekmesi → **Add requirement**: "Kullanıcı e-posta ve şifreyle giriş yapar",
@@ -136,8 +156,8 @@ Canlı adreste, yaklaşık 5 dakika:
    notuyla birlikte.
 9. (İsteğe bağlı) Testi tekrar koşturun, hepsi passed → pano **verified** gösterir;
    **Run history** iki koşuyu da tutar, durumu en yenisi belirler.
-10. **Roller (OPT-1)**: ikinci bir tarayıcıda (veya gizli pencerede) ikinci hesabı açın. PM,
-    **Members** sekmesinden bu kullanıcıyı **QA analyst** olarak eklesin. QA kullanıcısıyla
+10. **Roller (OPT-1)**: ikinci bir tarayıcıda (veya gizli pencerede) `demo.qa` ile girin (o
+    zaten Demo project'te **QA analyst**; kendi projenizde PM onu **Members** sekmesinden ekler). QA kullanıcısıyla
     gereksinim sayfasında Edit ve Delete butonu yok; `/requirements/<id>/edit` adresine
     elle gidince **403** sayfası çıkar: "Your role in this project (QA analyst) cannot
     change requirements." Aynı kullanıcı testi koşturabilir; koşu onun adıyla kaydedilir.
