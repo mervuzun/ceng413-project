@@ -84,8 +84,9 @@
     .row-actions > * { margin-left: 4px; }
     .title-link { font-weight: 600; color: var(--text); }
     .sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-    /* Sprint list: a click anywhere on the row opens the sprint. The name link's ::after
-       covers the row (stretched link, no JavaScript); the Board button sits above it. */
+    /* Lists with tr.row-link (sprints, requirements): a click anywhere on the row opens the item.
+       The title link's ::after covers the row (stretched link, no JavaScript); a button in
+       the row's actions (the sprint's Board) sits above it. */
     tr.row-link { position: relative; }
     tr.row-link .title-link::after { content: ""; position: absolute; inset: 0; }
     tr.row-link .row-actions .button { position: relative; z-index: 1; }

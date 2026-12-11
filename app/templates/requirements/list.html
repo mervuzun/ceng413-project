@@ -33,7 +33,7 @@
     <thead><tr><th>ID</th><th>Requirement</th><th class="num">Tests</th><th>Status</th></tr></thead>
     <tbody>
     {% for requirement, status in rows %}
-      <tr>
+      <tr class="row-link">
         <td class="key">{{ requirement.key }}</td>
         <td><a class="title-link" href="/requirements/{{ requirement.id }}">{{ requirement.title }}</a><span class="sub">{{ requirement.epic.title }}</span></td>
         <td class="num">{{ requirement.test_cases | length }}</td>
