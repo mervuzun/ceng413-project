@@ -13,8 +13,12 @@ FROM python:3.13.18-slim-trixie
 # Apply Debian security updates, remove pip, then add an unprivileged user for the app.
 # The app never installs packages at runtime. pip and its spare copy in ensurepip carry
 # their own bundled libraries (urllib3, msgpack, setuptools) that the image scan flags.
-RUN apt-get update \
- && apt-get upgrade -y --no-install-recommends \
+# VibeHub reuses this layer from its build cache while the line is unchanged, so new
+# Debian fixes are NOT picked up by a plain rebuild. When the image scan reports a Debian
+# package with a fixed version, set the date below to today: that forces a fresh upgrade.
+RUN echo "Debian security updates as of 2026-12-11" \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* \
  && python -m pip uninstall --yes --root-user-action=ignore pip \
  && rm -rf /usr/local/lib/python3.*/ensurepip/_bundled \
