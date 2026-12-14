@@ -133,10 +133,6 @@ Canlıda tarayıcıdan açın (gizli pencere işinizi kolaylaştırır). Üçün
 Giriş e-postayla değil kullanıcı adıyla. Şifreyi repoya ya da bir dosyaya yazmayın; site
 herkese açık.
 
-`scripts/create_demo_accounts.py` aynı kurulumu yerel kopyada (`http://127.0.0.1:8000`) tek
-komutla yapar. Canlı sitede çalışmaz: sitenin önündeki Cloudflare tarayıcı olmayan istekleri
-uygulamaya ulaşmadan reddeder ("error code: 1010").
-
 ## Demo senaryosu (hocanın istediği akış)
 
 Canlı adreste, yaklaşık 5 dakika:

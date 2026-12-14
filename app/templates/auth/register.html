@@ -8,15 +8,29 @@
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" action="/register">
       <label for="display_name">Full name</label>
-      <input type="text" id="display_name" name="display_name" autocomplete="name" maxlength="100" required autofocus value="{{ values.display_name or '' }}">
+      <input type="text" id="display_name" name="display_name" autocomplete="name" minlength="2" maxlength="100" required autofocus value="{{ values.display_name or '' }}">
+      <p class="hint">Letters only, with a space, apostrophe, dot or dash between the parts.</p>
       <label for="username">Username</label>
-      <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" maxlength="32" required value="{{ values.username or '' }}">
-      <p class="hint">3 to 32 characters: letters, digits, dot, dash or underscore.</p>
+      <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" minlength="3" maxlength="32" pattern="[A-Za-z0-9]+(?:[._\-][A-Za-z0-9]+)*" required value="{{ values.username or '' }}">
+      <p class="hint">3 to 32 characters: letters and digits, with a dot, dash or underscore between them.</p>
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="email" autocapitalize="none" maxlength="254" required value="{{ values.email or '' }}">
+      <p class="hint">We never send email. It is not used to reset the password.</p>
       <label for="password">Password</label>
       <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
-      <p class="hint">At least 8 characters.</p>
+      <p class="hint">8 to 128 characters, no spaces, with a lowercase letter, an uppercase letter and a digit. Not your username or email.</p>
       <label for="confirm">Repeat password</label>
       <input type="password" id="confirm" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+      <label for="question">Security question</label>
+      <select id="question" name="question" required>
+        <option value="">Pick one question</option>
+        {% for key, text in questions.items() %}
+        <option value="{{ key }}"{% if values.question == key %} selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+      </select>
+      <label for="answer">Answer</label>
+      <input type="text" id="answer" name="answer" autocomplete="off" autocapitalize="none" minlength="2" maxlength="100" required>
+      <p class="hint">Used only if you forget your password. Upper and lower case do not matter.</p>
       <div class="form-actions"><button class="block" type="submit">Create account</button></div>
     </form>
   </div>

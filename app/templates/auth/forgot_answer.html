@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Reset password{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="card">
+    <h1>Reset password</h1>
+    <p class="muted">For @{{ username }}. Your other sessions end when the password changes.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/forgot-password/reset">
+      <input type="hidden" name="username" value="{{ username }}">
+      <label for="answer">{{ question }}</label>
+      <input type="text" id="answer" name="answer" autocomplete="off" autocapitalize="none" maxlength="100" required autofocus>
+      <label for="password">New password</label>
+      <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+      <p class="hint">8 to 128 characters, no spaces, with a lowercase letter, an uppercase letter and a digit. Not your username or email.</p>
+      <label for="confirm">Repeat new password</label>
+      <input type="password" id="confirm" name="confirm" autocomplete="new-password" minlength="8" maxlength="128" required>
+      <div class="form-actions"><button class="block" type="submit">Set new password</button></div>
+    </form>
+  </div>
+  <p class="switch"><a href="/login">Back to sign in</a></p>
+</div>
+{% endblock %}

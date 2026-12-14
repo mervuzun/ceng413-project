@@ -5,11 +5,11 @@ from datetime import timedelta
 
 from sqlalchemy import select, update
 
-from app.auth.models import LoginSession, User
+from app.auth.models import LoginSession, SecurityAnswer, User
 from app.auth.security import hash_password, verify_password
 from app.auth.sessions import COOKIE_NAME
 from app.db import SessionLocal, utc_now
-from helpers import PASSWORD, new_project, register
+from helpers import ANSWER, PASSWORD, QUESTION, new_project, register, signup_form
 
 
 def sign_in(client, username, password=PASSWORD, next_page=None):
@@ -47,19 +47,104 @@ def test_sign_up_signs_the_user_in(anonymous):
     assert "Mehmet Kaya" in page and "@mehmet" in page
 
 
-def test_sign_up_checks_its_input(anonymous):
-    def sign_up(username="mehmet", name="Mehmet Kaya", password=PASSWORD, confirm=PASSWORD):
-        data = {"username": username, "display_name": name, "password": password, "confirm": confirm}
-        return anonymous.post("/register", data=data, follow_redirects=False)
+def sign_up(client, username="mehmet", name="Mehmet Kaya", **changes):
+    return client.post("/register", data=signup_form(username, name, **changes), follow_redirects=False)
 
-    assert "Username: 3 to 32 characters" in sign_up(username="me").text
-    assert "Username: 3 to 32 characters" in sign_up(username="mehmet kaya").text
-    assert "Full name is required." in sign_up(name="  ").text
-    assert "Password must be 8 to 128 characters." in sign_up(password="short", confirm="short").text
-    assert "The two passwords do not match." in sign_up(confirm="something else").text
-    assert sign_up().status_code == 303
-    response = sign_up(username="MEHMET")
+
+def test_sign_up_checks_its_input(anonymous):
+    assert "Username: 3 to 32 characters" in sign_up(anonymous, username="me").text
+    assert "Username: 3 to 32 characters" in sign_up(anonymous, username="mehmet kaya").text
+    assert "Full name is required." in sign_up(anonymous, name="  ").text
+    assert "Password must be 8 to 128 characters." in sign_up(anonymous, password="Short1", confirm="Short1").text
+    assert "The two passwords do not match." in sign_up(anonymous, confirm="Something-Else-1").text
+    assert sign_up(anonymous).status_code == 303
+    response = sign_up(anonymous, username="MEHMET", email="other@example.com")
     assert response.status_code == 400 and "That username is taken." in response.text
+
+
+def test_a_valid_sign_up_stores_the_cleaned_fields(anonymous):
+    response = sign_up(anonymous, "Ali.Veli", "  Ayşe   Nur O’Brien ", email=" Ali@Example.COM ", password="Güvenli5Şifre")
+    assert response.status_code == 303, response.text
+    with SessionLocal() as session:
+        user = session.scalars(select(User).where(User.username == "ali.veli")).one()
+    assert user.display_name == "Ayşe Nur O’Brien" and user.email == "ali@example.com"
+
+
+def test_sign_up_rejects_a_bad_full_name(anonymous):
+    for name in ("A", "Ali3 Veli", "Ali  - Veli", "Ali_Veli", "x" * 101):
+        response = sign_up(anonymous, name=name)
+        assert response.status_code == 400 and "Full name" in response.text, name
+
+
+def test_sign_up_rejects_a_bad_username(anonymous):
+    for username in ("ab", "ali..veli", "_ali", "ali_", "ali veli", "a" * 33, "ayşe"):
+        response = sign_up(anonymous, username=username, email="ok@example.com")
+        assert response.status_code == 400 and "Username: 3 to 32 characters" in response.text, username
+
+
+def test_sign_up_rejects_a_bad_email(anonymous):
+    too_long = "a" * 245 + "@example.com"
+    for email in ("", "ali", "ali@", "ali@example", "ali@example.c", "ali..x@example.com", "ali@ex..com"):
+        response = sign_up(anonymous, email=email)
+        assert response.status_code == 400 and "Enter a valid email address." in response.text, email
+    response = sign_up(anonymous, email=too_long)
+    assert response.status_code == 400 and "Email must be at most 254 characters." in response.text
+
+
+def test_sign_up_rejects_a_weak_password(anonymous):
+    cases = {
+        "Short1a": "Password must be 8 to 128 characters.",
+        "A1" + "a" * 127: "Password must be 8 to 128 characters.",
+        "alllower1": "Password must contain an uppercase letter.",
+        "ALLUPPER1": "Password must contain a lowercase letter.",
+        "NoDigitsHere": "Password must contain a digit.",
+        "Mehmet1x": "Password must not be the same as your username or email.",  # username mehmet1x
+    }
+    for password, message in cases.items():
+        response = sign_up(anonymous, username="mehmet1x", password=password)
+        assert response.status_code == 400 and message in response.text, password
+    same_as_email = sign_up(anonymous, username="mehmet1x", email="ali1@ex.co", password="Ali1@ex.co")
+    assert same_as_email.status_code == 400 and "same as your username or email" in same_as_email.text
+
+
+def test_sign_up_rejects_a_password_with_spaces(anonymous):
+    for password in (" Correct-Horse-7", "Correct-Horse-7 ", "Correct Horse-7", "Correct\tHorse-7", "Correct\u00a0Horse-7"):
+        response = sign_up(anonymous, password=password)
+        assert response.status_code == 400 and "Password must not contain spaces." in response.text, repr(password)
+
+
+def test_sign_up_rejects_an_email_that_is_already_registered(anonymous):
+    assert sign_up(anonymous, "mehmet", email="mehmet@example.com").status_code == 303
+    anonymous.post("/logout")
+    response = sign_up(anonymous, "mehmet2", email="MEHMET@example.com")
+    assert response.status_code == 400 and "That email is already registered." in response.text
+
+
+def test_sign_up_needs_a_question_from_the_list_and_an_answer(anonymous):
+    for question in ("", "mother_maiden_name"):
+        response = sign_up(anonymous, question=question)
+        assert response.status_code == 400 and "Pick a security question from the list." in response.text
+    for answer in ("", "   ", "x"):
+        response = sign_up(anonymous, answer=answer)
+        assert response.status_code == 400 and "The answer must be 2 to 100 characters." in response.text, answer
+
+
+def test_the_security_answer_is_stored_only_as_a_hash(client):
+    with SessionLocal() as session:
+        row = session.scalars(select(SecurityAnswer)).one()
+    assert row.question_key == QUESTION and row.answer_hash.startswith("scrypt$")
+    assert row.answer_hash != ANSWER and ANSWER.lower() not in row.answer_hash.lower()
+
+
+def test_users_with_an_older_username_still_sign_in(anonymous):
+    """Usernames made before the stricter sign-up rule (demo.pm, a trailing underscore) still work."""
+    with SessionLocal() as session:
+        for username in ("demo.pm", "old_"):
+            session.add(User(username=username, display_name="Old User", password_hash=hash_password(PASSWORD)))
+        session.commit()
+    for username in ("demo.pm", "old_"):
+        assert sign_in(anonymous, username).status_code == 303, username
+        anonymous.post("/logout")
 
 
 # --- Sign in and out ------------------------------------------------------------------
@@ -131,7 +216,7 @@ def test_password_hashes_are_salted_and_verified():
 def test_session_cookie_flags(anonymous):
     response = anonymous.post(
         "/register",
-        data={"username": "ayse", "display_name": "Ayşe", "password": PASSWORD, "confirm": PASSWORD},
+        data=signup_form("ayse", "Ayşe"),
         headers={"x-forwarded-proto": "https"},  # what the ingress sends on the live site
         follow_redirects=False,
     )
