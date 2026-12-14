@@ -5,7 +5,8 @@ from datetime import timedelta
 
 from sqlalchemy import select, update
 
-from app.auth.models import LoginSession, SecurityAnswer, User
+import app.auth.routes as auth_routes
+from app.auth.models import LoginFailure, LoginSession, SecurityAnswer, User
 from app.auth.security import hash_password, verify_password
 from app.auth.sessions import COOKIE_NAME
 from app.db import SessionLocal, utc_now
@@ -192,6 +193,68 @@ def test_an_expired_session_needs_a_new_sign_in(client):
         session.execute(update(LoginSession).values(expires_at=utc_now() - timedelta(minutes=1)))
         session.commit()
     assert client.get("/projects", follow_redirects=False).status_code == 303
+
+
+# --- Sign-in limit: 5 failures in 15 minutes lock a username ----------------------------
+
+LOCKED = "Too many attempts. Try again in 15 minutes."
+
+
+def fail_five_times(client, username):
+    for _ in range(5):
+        response = sign_in(client, username, "Wrong-Pass-1")
+        assert response.status_code == 400 and "Wrong username or password." in response.text
+
+
+def move_clock(monkeypatch, minutes):
+    later = utc_now() + timedelta(minutes=minutes)
+    monkeypatch.setattr(auth_routes, "utc_now", lambda: later)
+
+
+def test_five_failed_sign_ins_lock_even_the_right_password(client, monkeypatch):
+    client.post("/logout")
+    fail_five_times(client, "ayse")
+    locked = sign_in(client, "AYSE ")  # the right password; same username after lower case and trim
+    assert locked.status_code == 429 and LOCKED in locked.text
+    with SessionLocal() as session:
+        assert len(session.scalars(select(LoginFailure)).all()) == 5  # locked tries are not counted
+
+    move_clock(monkeypatch, 16)
+    assert sign_in(client, "ayse").status_code == 303
+
+
+def test_an_unknown_username_is_locked_the_same_way(anonymous):
+    fail_five_times(anonymous, "nobody")
+    response = sign_in(anonymous, "nobody")
+    assert response.status_code == 429 and LOCKED in response.text
+
+
+def test_a_long_username_is_cut_to_32_characters(anonymous):
+    fail_five_times(anonymous, "x" * 40)
+    with SessionLocal() as session:
+        assert {row.username for row in session.scalars(select(LoginFailure))} == {"x" * 32}
+    assert sign_in(anonymous, "x" * 32).status_code == 429
+
+
+def test_a_successful_sign_in_resets_the_count(client):
+    client.post("/logout")
+    for _ in range(4):
+        sign_in(client, "ayse", "Wrong-Pass-1")
+    assert sign_in(client, "ayse").status_code == 303
+    client.post("/logout")
+    for _ in range(4):
+        sign_in(client, "ayse", "Wrong-Pass-1")
+    assert sign_in(client, "ayse").status_code == 303  # would be the 9th failure without the reset
+    with SessionLocal() as session:
+        assert session.scalars(select(LoginFailure)).all() == []
+
+
+def test_old_failures_are_deleted_by_the_next_failure(anonymous, monkeypatch):
+    fail_five_times(anonymous, "nobody")
+    move_clock(monkeypatch, 16)
+    sign_in(anonymous, "someone", "Wrong-Pass-1")  # any username's failure cleans up
+    with SessionLocal() as session:
+        assert [row.username for row in session.scalars(select(LoginFailure))] == ["someone"]
 
 
 # --- What is stored, and how the cookie is sent ----------------------------------------

@@ -1,4 +1,4 @@
-"""Users, their login sessions, their role in each project (OPT-1), and password reset.
+"""Users, their login sessions, their role in each project (OPT-1), password reset and sign-in limits.
 
 users.email was added after the table already existed on the live database; create_all does
 not add columns, so app/db.py adds it at startup (ensure_user_email_column).
@@ -107,3 +107,19 @@ class ResetFailure(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class LoginFailure(Base):
+    """One failed sign-in for a username; recent rows lock sign-in to that username for a while.
+
+    Keyed by the typed username, not by user id: an unknown username is counted and locked
+    the same way, so the lock does not tell which accounts exist.
+    """
+
+    __tablename__ = "login_failures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Lower case, cut to USERNAME_MAX characters.
+    username: Mapped[str] = mapped_column(String(USERNAME_MAX), index=True)
+    # Indexed: every failure deletes the rows older than the lock window.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)

@@ -1,14 +1,15 @@
 """Sign up, sign in, sign out, and the Members tab of a project (OPT-1)."""
 
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.access import Action, project_access
-from app.auth.models import ROLE_LABELS, ProjectMember, Role, SecurityAnswer, User
+from app.auth.models import ROLE_LABELS, USERNAME_MAX, LoginFailure, ProjectMember, Role, SecurityAnswer, User
 from app.auth.security import hash_password, verify_password, waste_equal_time
 from app.auth.sessions import CurrentUser, OptionalUser, end_session, start_session
 from app.auth.validation import (
@@ -22,6 +23,7 @@ from app.auth.validation import (
     validate_username,
 )
 from app.common import FormText, SessionDep, ensure_not_archived, get_project_or_404, redirect_to
+from app.db import utc_now
 from app.projects.models import Project
 from app.web import templates
 
@@ -61,6 +63,26 @@ def login_form(request: Request, user: OptionalUser, next: str = "/projects"):  
     return render_login(request, {"next": safe_next(next)})
 
 
+# Five failed sign-ins for one username in 15 minutes lock that username for 15 minutes.
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCK_WINDOW = timedelta(minutes=15)
+LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes."
+
+
+def recent_login_failures(session: Session, key: str) -> int:
+    since = utc_now() - LOGIN_LOCK_WINDOW
+    query = select(func.count()).where(LoginFailure.username == key, LoginFailure.created_at > since)
+    return session.scalar(query) or 0
+
+
+def record_login_failure(session: Session, key: str) -> None:
+    """Count one failure, and drop every row older than the window so the table stays small."""
+    now = utc_now()
+    session.execute(delete(LoginFailure).where(LoginFailure.created_at <= now - LOGIN_LOCK_WINDOW))
+    session.add(LoginFailure(username=key, created_at=now))
+    session.commit()
+
+
 @router.post("/login")
 def login(
     request: Request,
@@ -71,14 +93,24 @@ def login(
 ):
     password = password or ""
     values = {"username": username.strip().lower(), "next": safe_next(next)}
+    key = values["username"][:USERNAME_MAX]  # the failure counter's key; the column holds 32 characters
     user = session.scalars(select(User).where(User.username == values["username"])).first()
+    # The hash runs on every path, locked or not, so the response time tells nothing.
     if user is None:
         waste_equal_time(password)
-    if user is None or not verify_password(password, user.password_hash):
+        password_ok = False
+    else:
+        password_ok = verify_password(password, user.password_hash)
+    if recent_login_failures(session, key) >= LOGIN_MAX_FAILURES:
+        # Not recorded: the lock ends exactly 15 minutes after the fifth failure.
+        return render_login(request, values, LOGIN_LOCKED, status_code=429)
+    if not password_ok:
+        record_login_failure(session, key)
         # Same message either way: the page does not tell which usernames exist.
         return render_login(request, values, "Wrong username or password.", status_code=400)
+    session.execute(delete(LoginFailure).where(LoginFailure.username == key))  # a success resets the count
     response = redirect_to(values["next"])
-    start_session(request, response, session, user)
+    start_session(request, response, session, user)  # commits the delete too
     return response
 
 

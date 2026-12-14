@@ -308,6 +308,17 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
 - **Passwords are hashed with scrypt** from Python's standard library (random salt per
   password, cost settings stored in each hash), so OPT-1 added no dependency. A wrong
   username and a wrong password get the same message and take the same time.
+- **Sign-in is limited per username**: five failed sign-ins for one username in 15 minutes
+  lock it for 15 minutes (429, "Too many attempts. Try again in 15 minutes."), even for the
+  right password. The table `login_failures` keeps the typed username (lower case, cut to 32
+  characters), not a user id, so unknown usernames are counted and locked the same way and
+  the lock does not reveal which accounts exist. The password is hashed on every attempt,
+  locked or not, so the response time reveals nothing either. Locked attempts are not counted,
+  so the lock ends exactly 15 minutes after the fifth failure; a successful sign-in clears the
+  username's count, and every failure deletes rows older than 15 minutes.
+  Known limit: anyone can lock someone else's username for 15 minutes by typing wrong
+  passwords for it, because the lock is per username, not per client address. A password
+  reset does not lift the lock.
 - **Cross-site form posts are refused** (403) when the browser's `Origin` header names
   another site; together with `SameSite=Lax` this stops CSRF without hidden form tokens.
 - **Who ran a test comes from the login.** The run form no longer has a "run by" field, so
@@ -345,3 +356,4 @@ which tool, for what task, what we changed, and one mistake it made.
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Delete a test case | Oğuz asked for it; new delete route with a confirm box, its steps, runs and links go with it; README and CLAUDE.md limits updated; the group's review is pending | None noticed in this change |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Run history button and the last three runs on the test case page | Oğuz asked for it; button next to Edit and Copy, a card with the latest runs; the group's review is pending | None noticed in this change |
 | 2026-12-14 | Claude Code (Claude Opus 5.5) | Sign-up checks (full name, username, email, password rule), one security question, forgot password with a 15-minute lock after five wrong answers, Account security page, `users.email` added at startup; tests | Oğuz asked for it after the group agreed to change the schema; Oğuz approved the startup step (Postgres `IF NOT EXISTS` and a 5 s lock timeout, SQLite column check) and the same message for unknown usernames before any code was written; the group's review is pending | In the new email test it wrote `status == 400 and "Email" in text or "valid email" in text`; because `and` binds tighter than `or`, the check passed whatever the status code was. It saw this when it read the test again and split it into two exact checks |
+| 2026-12-14 | Claude Code (Claude Opus 5.5) | Sign-in limit: five failed sign-ins for one username in 15 minutes lock it for 15 minutes (429); new table `login_failures`; tests | Oğuz asked for it and set the rules (no foreign key, so unknown usernames lock the same way; locked tries not counted; hash on every try; old rows deleted); the group's review is pending | None noticed in this change |
