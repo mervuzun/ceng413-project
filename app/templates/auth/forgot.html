@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Forgot password{% endblock %}
+{% block content %}
+<div class="auth">
+  <div class="card">
+    <h1>Forgot password</h1>
+    <p class="muted">Type your username. You will answer the security question you picked.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/forgot-password">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus value="{{ values.username or '' }}">
+      <div class="form-actions"><button class="block" type="submit">Continue</button></div>
+    </form>
+  </div>
+  <p class="switch">Remembered it? <a href="/login">Sign in</a></p>
+</div>
+{% endblock %}

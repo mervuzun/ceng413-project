@@ -64,9 +64,12 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 
 ## Conventions that matter
 
-- **Database:** tables are created at startup with `create_all`; there is no migration tool.
-  Only add new tables. Never rename, change or drop a column of an existing table: the live
-  Postgres already has them.
+- **Database:** tables are created at startup with `create_all`; there is no migration tool,
+  and `create_all` never changes a table that exists. Prefer new tables. A column added to an
+  existing table needs its own startup step that is safe to run again, like
+  `ensure_user_email_column` in `app/db.py` (users.email, 2026-12-14, agreed with the group):
+  nullable, no default, a check for Postgres and for SQLite, and a test that starts from the
+  old table. Never rename, change the type of, or drop a column: the live Postgres has data in them.
 - **Roles:** every route takes `user: CurrentUser`, loads the project and calls
   `project_access(session, project, user, Action...)`. The server answers 403; hiding a
   button is only cosmetic. Change who may do what only in `app/auth/access.py`.
@@ -77,7 +80,10 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 - **Origin check:** a POST whose `Origin` is another site gets 403. Scripts and tools that
   post forms must send `Origin` equal to the site.
 - **Passwords:** form fields use `SecretField` (default None), which keeps bandit B107 quiet
-  without `# nosec`. Hashing is stdlib scrypt.
+  without `# nosec`. Hashing is stdlib scrypt. The account rules (name, username, email,
+  password, security answer) live once in `app/auth/validation.py`; `validate_password` serves
+  both sign-up and reset. Passwords are never trimmed; security answers are hashed after
+  `normalize_answer`.
 - **Templates** autoescape; never mark user text `|safe`. Tests check some exact page text,
   so run `pytest` after any template change.
 - **Dependencies** are pinned with hashes; see README, "Dependencies", to change them.
@@ -97,8 +103,6 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 - Debian findings without a published fix (NOFIX) do not block. If image-scan blocks a
   Debian package that has a fix, change the date in the Dockerfile line
   `Debian security updates as of ...`: VibeHub caches build layers.
-- `scripts/` is not in the image (the Dockerfile copies only `app/`), so a change there
-  needs no build.
 
 ## Demo accounts
 
@@ -107,15 +111,14 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 - A person creates them by hand in a browser (steps in `docs/ILERLEME.md`, "Demo
   hesapları"). Get the password from the team, never from a file. An AI agent must not type
   passwords into the live site.
-- `scripts/create_demo_accounts.py` does the same setup on a local copy
-  (`http://127.0.0.1:8000`). It does not work on the live site: Cloudflare in front of it
-  refuses non-browser requests ("error code: 1010") before they reach the app. Do not try to
-  get around that check.
 
 ## Known limits (by design; say so in the demo)
 
-- No password reset (no email), no site admin. Roles are per project: whoever creates a
-  project is its PM, and a project always keeps at least one PM.
+- Password reset uses one security question, not email (the app sends no email). Accounts
+  made before 2026-12-14, the demo accounts too, have no question until the user adds one on
+  "Account security"; until then nobody can reset their password, because there is no site
+  admin. Roles are per project: whoever creates a project is its PM, and a project always
+  keeps at least one PM.
 - Sprints cannot be deleted; requirements (the OPT-1 example), test cases (with their steps,
   runs and links) and steps can.
 - Projects created before OPT-1 have no members, so nobody sees them. On the live site that
@@ -124,7 +127,8 @@ push to `main`. Without `DATABASE_URL` the app uses a SQLite file in the temp fo
 ## What is left
 
 Handed over on 2026-12-11. Live is release 20261211.5 (`main` at that time); everything after
-it on `main` is docs and the local demo script, so nothing waits for a build. Next, in order:
+it on `main` was docs and a local demo script (removed on 2026-12-14), so nothing waited
+for a build. Next, in order:
 
 1. Done on 2026-12-11: the demo accounts exist on the live site and the roles were checked
    once in a browser with all three.

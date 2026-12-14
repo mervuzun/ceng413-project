@@ -21,10 +21,11 @@ import app.projects.models  # noqa: F401
 import app.requirements.models  # noqa: F401
 import app.sprints.models  # noqa: F401
 import app.testcases.models  # noqa: F401
+from app.auth.recovery import router as recovery_router
 from app.auth.routes import router as auth_router
 from app.auth.sessions import LoginRequired
 from app.config import LOCAL_SQLITE_URL
-from app.db import DATABASE_URL, Base, engine
+from app.db import DATABASE_URL, Base, engine, ensure_user_email_column
 from app.execution.routes import router as execution_router
 from app.projects.routes import router as projects_router
 from app.requirements.routes import router as requirements_router
@@ -42,6 +43,8 @@ async def lifespan(_: FastAPI):
         log.warning("DATABASE_URL is not set: using local SQLite, data is lost when the container restarts")
     # Creates missing tables; existing tables are left as they are (README, "Design decisions").
     Base.metadata.create_all(engine)
+    # The one column added to an existing table (users.email); see app/db.py.
+    ensure_user_email_column(engine)
     yield
     engine.dispose()  # close pooled DB connections on shutdown
 
@@ -93,6 +96,7 @@ def home() -> RedirectResponse:
 
 
 app.include_router(auth_router)  # OPT-1: sign in, sign up, members and roles
+app.include_router(recovery_router)  # forgot password and the account security page
 app.include_router(projects_router)  # block 1: projects and epics
 app.include_router(requirements_router)  # block 2: requirements
 app.include_router(testcases_router)  # block 3: test cases and steps

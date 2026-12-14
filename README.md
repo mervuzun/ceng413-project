@@ -77,7 +77,8 @@ where it is implemented and tested, so a change to a requirement shows what to t
 
 ## Roles (OPT-1)
 
-Everyone signs up with a username and password. Whoever creates a project is its project
+Everyone signs up with a full name, username, email, password and one security question
+(see "Password reset" below). Whoever creates a project is its project
 manager and adds the others on the project's Members tab, each with one role:
 
 | Role | Can change | Gets 403 for |
@@ -91,6 +92,31 @@ not see it in their list. Pages show only the buttons the role can use, and the 
 again on every request, so a hand-made request gets 403 too
 (`tests/test_roles.py::test_qa_analyst_cannot_delete_a_requirement` is the brief's example).
 The rules are in one place: `app/auth/access.py`.
+
+### Password reset
+
+The app sends no email, so "Forgot password?" on the sign-in page uses a security question:
+the user types their username, answers the one question they picked at sign-up, and sets a
+new password (same rule as sign-up). A successful reset signs the account out on every
+browser. Signed-in users pick or change their question on "Account security" (top bar); it
+asks for the current password. Accounts made before this feature, the demo accounts too,
+have no question until they add one.
+
+A security question is a weak secret: answers such as a pet's name can be guessed or found
+online. What we did about it:
+
+- the answer is stored only as a salted scrypt hash (like a password), never as text, and is
+  compared in constant time;
+- each user has exactly one question, and the reset page shows only that one;
+- five wrong answers in 15 minutes lock the reset of that account for 15 minutes (429), even
+  for the right answer;
+- case, extra spaces and the Turkish dotted/dotless i are ignored, so users do not lock
+  themselves out by typing "Isparta" instead of "ISPARTA";
+- the email is required and unique but is not used for reset.
+
+Known limits: one guess every three minutes is still possible over a long time, the username
+step tells whether an account has a question, and anyone who knows the answer can take over
+the account. A reset by email or by an admin would be stronger; the app has neither.
 
 ## Run locally
 
@@ -210,8 +236,8 @@ Each block folder has `models.py` (tables) and `routes.py` (pages).
 
 Copy the pattern of an existing block, for example `app/sprints/`:
 
-1. `app/<block>/models.py`: tables that inherit from `app.db.Base`. Add new tables only:
-   changing a column of an existing table needs a migration (see Design decisions).
+1. `app/<block>/models.py`: tables that inherit from `app.db.Base`. Prefer new tables:
+   a column added to an existing table needs a startup step (see Design decisions).
 2. `app/<block>/routes.py`: an `APIRouter`. GET shows a page; POST validates, saves, and
    redirects (303), or shows the form again with an error (400). Use the helpers in
    `app/common.py` (`get_or_404`, `ensure_not_archived`, `validate_title`, `redirect_to`).
@@ -241,8 +267,12 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
 ## Design decisions
 
 - **Tables are created at startup** (`Base.metadata.create_all`). It adds new tables but
-  never changes existing ones. Once real data is on VibeHub, changing a column needs a
-  migration tool (Alembic); adding a new table does not.
+  never changes existing ones. The one added column so far, `users.email`, comes from
+  `ensure_user_email_column` in `app/db.py`, which runs right after `create_all`: if the column
+  or its unique index is missing it adds them (Postgres: `IF NOT EXISTS` and a 5 s lock
+  timeout; SQLite: checks the column first). It sends no SQL once both exist. The column is
+  nullable, so older accounts keep working. Renaming or changing a column would need a
+  migration tool (Alembic).
 - **Status precedence**: a failed test outweighs tests that have not run, so the requirement
   is `failed`. A requirement with no linked tests is `waiting`. A test with no steps is `not_run`.
 - **Status is never stored.** Every page asks `app/execution/live_status.py`, which applies
@@ -262,7 +292,14 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
 - **A copied test case has no runs**: it gets the steps and requirement links, and its
   status starts as `not_run`.
 - **Blocks 2–5 and OPT-1 added tables only** (`users`, `login_sessions`, `project_members` for
-  OPT-1). No existing table changed, so the VibeHub database needed no migration.
+  OPT-1). Password reset added `security_answers` and `reset_failures` and the nullable
+  column `users.email` (see above).
+- **Sign-up checks every field on the server** (`app/auth/validation.py`); HTML attributes are
+  only hints. Passwords: 8 to 128 characters, no whitespace at all, a lowercase letter, an
+  uppercase letter and a digit (Python's `islower`/`isupper`/`isdigit`, so Turkish letters
+  count), not equal to the username or email ignoring case. A password is never trimmed.
+  The stricter username rule applies only to sign-up, so older usernames such as `demo.pm`
+  keep signing in.
 - **Sign-in sessions live in the database** (`login_sessions`), not in process memory or a
   signed cookie: any pod can serve any request, a restart signs nobody out, signing out ends
   the session on the server, and no extra secret needs to be configured. The cookie holds a
@@ -271,6 +308,17 @@ uv pip compile requirements-dev.in --universal --python-version 3.13 --generate-
 - **Passwords are hashed with scrypt** from Python's standard library (random salt per
   password, cost settings stored in each hash), so OPT-1 added no dependency. A wrong
   username and a wrong password get the same message and take the same time.
+- **Sign-in is limited per username**: five failed sign-ins for one username in 15 minutes
+  lock it for 15 minutes (429, "Too many attempts. Try again in 15 minutes."), even for the
+  right password. The table `login_failures` keeps the typed username (lower case, cut to 32
+  characters), not a user id, so unknown usernames are counted and locked the same way and
+  the lock does not reveal which accounts exist. The password is hashed on every attempt,
+  locked or not, so the response time reveals nothing either. Locked attempts are not counted,
+  so the lock ends exactly 15 minutes after the fifth failure; a successful sign-in clears the
+  username's count, and every failure deletes rows older than 15 minutes.
+  Known limit: anyone can lock someone else's username for 15 minutes by typing wrong
+  passwords for it, because the lock is per username, not per client address. A password
+  reset does not lift the lock.
 - **Cross-site form posts are refused** (403) when the browser's `Origin` header names
   another site; together with `SameSite=Lax` this stops CSRF without hidden form tokens.
 - **Who ran a test comes from the login.** The run form no longer has a "run by" field, so
@@ -308,3 +356,5 @@ which tool, for what task, what we changed, and one mistake it made.
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Optionally link requirements while creating a test case | Oğuz asked for it; checkboxes on the add form, server-side check that the requirements belong to the project; linking stays optional; the group's review is pending | None noticed in this change |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Delete a test case | Oğuz asked for it; new delete route with a confirm box, its steps, runs and links go with it; README and CLAUDE.md limits updated; the group's review is pending | None noticed in this change |
 | 2026-12-11 | Claude Code (Claude Opus 5.5) | Run history button and the last three runs on the test case page | Oğuz asked for it; button next to Edit and Copy, a card with the latest runs; the group's review is pending | None noticed in this change |
+| 2026-12-14 | Claude Code (Claude Opus 5.5) | Sign-up checks (full name, username, email, password rule), one security question, forgot password with a 15-minute lock after five wrong answers, Account security page, `users.email` added at startup; tests | Oğuz asked for it after the group agreed to change the schema; Oğuz approved the startup step (Postgres `IF NOT EXISTS` and a 5 s lock timeout, SQLite column check) and the same message for unknown usernames before any code was written; the group's review is pending | In the new email test it wrote `status == 400 and "Email" in text or "valid email" in text`; because `and` binds tighter than `or`, the check passed whatever the status code was. It saw this when it read the test again and split it into two exact checks |
+| 2026-12-14 | Claude Code (Claude Opus 5.5) | Sign-in limit: five failed sign-ins for one username in 15 minutes lock it for 15 minutes (429); new table `login_failures`; tests | Oğuz asked for it and set the rules (no foreign key, so unknown usernames lock the same way; locked tries not counted; hash on every try; old rows deleted); the group's review is pending | None noticed in this change |

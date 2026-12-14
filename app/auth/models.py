@@ -1,6 +1,7 @@
-"""Users, their login sessions and their role in each project (OPT-1).
+"""Users, their login sessions, their role in each project (OPT-1), password reset and sign-in limits.
 
-All three are new tables, so adding them changes nothing in the existing ones.
+users.email was added after the table already existed on the live database; create_all does
+not add columns, so app/db.py adds it at startup (ensure_user_email_column).
 """
 
 from datetime import datetime
@@ -14,6 +15,8 @@ from app.projects.models import Project
 
 USERNAME_MAX = 32
 NAME_MAX = 100
+EMAIL_MAX = 254
+QUESTION_KEY_MAX = 40
 
 
 class Role(StrEnum):
@@ -34,6 +37,9 @@ class User(Base):
     # Stored in lower case, so "Ayse" and "ayse" are the same account.
     username: Mapped[str] = mapped_column(String(USERNAME_MAX), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(NAME_MAX))
+    # Lower case. Required at sign-up; accounts made before it have none (NULL). Not used for
+    # password reset. unique + index make one unique index, ix_users_email, as in app/db.py.
+    email: Mapped[str | None] = mapped_column(String(EMAIL_MAX), unique=True, index=True, nullable=True)
     # "scrypt$n$r$p$salt$hash" (app/auth/security.py); never the password itself.
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -76,3 +82,44 @@ class ProjectMember(Base):
     @property
     def role_label(self) -> str:
         return ROLE_LABELS[Role(self.role)]
+
+
+class SecurityAnswer(Base):
+    """The one security question a user picked, and the hash of the answer (never the answer)."""
+
+    __tablename__ = "security_answers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # unique: one question per user.
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True)
+    # A key of SECURITY_QUESTIONS in app/auth/validation.py.
+    question_key: Mapped[str] = mapped_column(String(QUESTION_KEY_MAX))
+    # scrypt hash of the normalized answer, made like a password hash.
+    answer_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class ResetFailure(Base):
+    """One wrong answer on the password reset page; recent rows lock the reset for a while."""
+
+    __tablename__ = "reset_failures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class LoginFailure(Base):
+    """One failed sign-in for a username; recent rows lock sign-in to that username for a while.
+
+    Keyed by the typed username, not by user id: an unknown username is counted and locked
+    the same way, so the lock does not tell which accounts exist.
+    """
+
+    __tablename__ = "login_failures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Lower case, cut to USERNAME_MAX characters.
+    username: Mapped[str] = mapped_column(String(USERNAME_MAX), index=True)
+    # Indexed: every failure deletes the rows older than the lock window.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)

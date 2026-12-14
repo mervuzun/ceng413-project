@@ -14,13 +14,29 @@ from app.projects.models import Epic
 from app.testcases.models import TestStep
 
 
-PASSWORD = "correct horse battery"
+# Meets the sign-up rule: 8+ characters, no spaces, lower and upper case, a digit.
+PASSWORD = "Correct-Horse-7"
+QUESTION = "first_pet"
+ANSWER = "Pamuk"
 
 
-def register(client, username, display_name, password=PASSWORD):
+def signup_form(username, display_name, password=PASSWORD, **changes):
+    """The sign-up form's fields, filled in correctly; `changes` replaces any of them."""
+    data = {
+        "username": username,
+        "display_name": display_name,
+        "email": f"{username.lower()}@example.com",
+        "password": password,
+        "confirm": password,
+        "question": QUESTION,
+        "answer": ANSWER,
+    }
+    return data | changes
+
+
+def register(client, username, display_name, password=PASSWORD, **changes):
     """Sign up through the form; the browser is then signed in as the new user."""
-    data = {"username": username, "display_name": display_name, "password": password, "confirm": password}
-    response = client.post("/register", data=data, follow_redirects=False)
+    response = client.post("/register", data=signup_form(username, display_name, password, **changes), follow_redirects=False)
     assert response.status_code == 303, response.text
 
 

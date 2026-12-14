@@ -1,6 +1,6 @@
 # İlerleme ve yapılacaklar (grup notu)
 
-Son güncelleme: 2026-12-11. Bu belge grubun kendisi için: ne yaptık, kod nerede, sunumu
+Son güncelleme: 2026-12-14. Bu belge grubun kendisi için: ne yaptık, kod nerede, sunumu
 nasıl bölüşürüz, teslimden önce ne kaldı. Teknik ayrıntılar İngilizce olarak
 [README](../README.md)'de.
 
@@ -9,13 +9,17 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 ## Kısa durum
 
 - Hocanın istediği 24 zorunlu özelliğin (FR-01..24) hepsi ve isteğe bağlı **OPT-1** (giriş ve
-  proje bazında rol) kodda ve testli: 98 test geçiyor.
+  proje bazında rol) kodda ve testli: 136 test geçiyor.
 - Her push'ta CI çalışıyor: `pytest`, `bandit` (kod güvenlik taraması), `pip-audit`
   (bağımlılık açıkları), `docker build`.
 - Canlıda **FR-01..24**, **OPT-1** ve yeni arayüz var (release 20261211.5).
+- `fix/small-improvements` dalında, henüz `main`'e merge edilmedi ve canlıda yok: e-posta ve
+  güvenlik sorusuyla kayıt, daha sıkı kayıt kontrolleri, şifremi unuttum, **Account security**
+  sayfası. Deploy edilince açılışta `users` tablosuna `email` sütunu eklenir.
 - Demo hesapları: `demo.pm` (project manager), `demo.ba` (business analyst), `demo.qa`
   (QA analyst), hepsi "Demo project" içinde. Canlıda açıldı ve üç rol tarayıcıdan denendi
-  (2026-12-11). Adımlar aşağıdaki "Demo hesapları" bölümünde.
+  (2026-12-11). Adımlar aşağıdaki "Demo hesapları" bölümünde. Bu hesapların güvenlik sorusu
+  yok; şifre sıfırlama deploy edilince eklenmeli (aşağıda).
 - VibeHub image scan: son build'de critical, high ve medium bulgu yok.
 
 ## Ne yaptık (sırayla)
@@ -28,6 +32,13 @@ Canlı adres: https://ceng413-220212020.okan-uni.atptech.services
 | 2026-12-11 | VibeHub'da ilk deploy (Postgres bağlı), web'e açıldı | VibeHub |
 | 2026-12-11 | Blok 2–5: gereksinim, test case, sprint, test koşturma, canlı durum, pano, geçmiş, izlenebilirlik | PR #3, canlıda (release 20261211.4) |
 | 2026-12-11 | OPT-1: giriş, kayıt, proje bazında rol (PM, business analyst, QA), Members sekmesi, gereksinim silme; tüm sayfalara yeni görünüm | PR #4, canlıda (release 20261211.5) |
+| 2026-12-11 | Sprint, gereksinim ve test case listelerinde satırın herhangi bir yerine tıklayınca kayıt açılır | `main` |
+| 2026-12-11 | Test case oluştururken gereksinim bağlama (isteğe bağlı, işaret kutuları) | `main` |
+| 2026-12-11 | Test case silme (adımları, koşturmaları ve bağlantılarıyla birlikte) | `main` |
+| 2026-12-11 | Test case sayfasında **Run history** butonu ve son üç koşuyu gösteren kart | `main` |
+| 2026-12-14 | Kayıtta e-posta ve tek güvenlik sorusu; ad, kullanıcı adı, e-posta ve şifre sunucuda kontrol edilir | `fix/small-improvements` |
+| 2026-12-14 | Şifremi unuttum: güvenlik sorusu ve yeni şifre; 15 dakikada 5 yanlış cevapta 15 dakika kilit; başarılı sıfırlama tüm oturumları kapatır | `fix/small-improvements` |
+| 2026-12-14 | **Account security** sayfası: güvenlik sorusunu seçme veya değiştirme (mevcut şifre ister) | `fix/small-improvements` |
 
 ## Kod haritası: hangi blok nerede
 
@@ -41,8 +52,8 @@ için önce kendi bloğunuzun dosyalarını baştan sona okuyun.
 | 3. Test case'ler | 09–13 | `app/testcases/` | `templates/testcases/` | `tests/test_testcases.py` |
 | 4. Sprint | 14–17 | `app/sprints/` | `templates/sprints/` | `tests/test_sprints.py` |
 | 5. Koşturma ve canlı durum | 18–24 | `app/execution/`, `app/status.py` | `templates/execution/` | `tests/test_execution.py`, `tests/test_status.py` |
-| OPT-1. Giriş ve roller | | `app/auth/` (`access.py`: kim neyi yapabilir) | `templates/auth/` | `tests/test_auth.py`, `tests/test_roles.py` |
-| Ortak | | `app/main.py`, `app/db.py`, `app/common.py`, `app/config.py`, `app/web.py` | `templates/base.html` (tüm stil burada), `templates/_macros.html` | `tests/conftest.py`, `tests/helpers.py`, `tests/test_health.py` |
+| OPT-1. Giriş ve roller | | `app/auth/` (`access.py`: kim neyi yapabilir; `validation.py`: kayıt ve şifre kuralları, güvenlik soruları; `recovery.py`: şifremi unuttum ve Account security) | `templates/auth/` | `tests/test_auth.py`, `tests/test_roles.py`, `tests/test_password_reset.py` |
+| Ortak | | `app/main.py`, `app/db.py`, `app/common.py`, `app/config.py`, `app/web.py` | `templates/base.html` (tüm stil burada), `templates/_macros.html` | `tests/conftest.py`, `tests/helpers.py`, `tests/test_health.py`, `tests/test_schema_upgrade.py` |
 | Altyapı | | `Dockerfile`, `.github/workflows/ci.yml`, `requirements*.txt`, `pyproject.toml` | | |
 
 Her blok klasöründe iki dosya var: `models.py` (veritabanı tabloları) ve `routes.py`
@@ -72,6 +83,8 @@ Teslimden önce:
 - [ ] Sunum slaytları: her kişi kendi bloğu için 1–2 slayt. Ekran görüntülerini canlı adresten alın.
 - [ ] Demo provası (aşağıdaki senaryo), süre tutarak.
 - [ ] AI kullanım günlüğü: AI aracı kullanan herkes README'deki tabloya kendi satırını eklesin (tarih, araç, iş, ne değiştirdik, aracın yaptığı bir hata).
+- [ ] `fix/small-improvements` için PR açın, CI geçince merge edin; sonra build, logları okuyun, deploy. Deploy'dan sonra pod loglarında açılışın hatasız olduğuna bakın (`email` sütunu o anda eklenir).
+- [ ] Deploy'dan sonra üç demo hesabına güvenlik sorusu ekleyin (aşağıda, "Demo hesapları").
 - [ ] Teslimden hemen önce VibeHub'da critical ve high bulgu kalmadığını kontrol edin (hocanın tavsiyesi).
 
 Zaman kalırsa (isteğe bağlı, not artırır):
@@ -82,7 +95,8 @@ Zaman kalırsa (isteğe bağlı, not artırır):
 
 Bilinen sınırlar (sunumda sorulursa):
 
-- Şifre sıfırlama yok (e-posta gönderimi yok); şifresini unutan yeni hesap açar ve PM onu projeye ekler.
+- Şifre sıfırlama e-postayla değil, tek güvenlik sorusuyla (site e-posta göndermez; kayıttaki e-posta sıfırlamada kullanılmaz). Güvenlik sorusu zayıf bir sırdır (cevap tahmin edilebilir); önlemler: cevap düz yazı değil scrypt hash'i olarak saklanır, kullanıcı başına tek soru, 15 dakikada 5 yanlış cevaptan sonra 15 dakika kilit. Ayrıntı README'de, "Password reset".
+- 2026-12-14'ten önce açılan hesapların (demo hesapları dahil) güvenlik sorusu yok; kullanıcı **Account security** sayfasından ekleyene kadar şifresini sıfırlayamaz. Site yöneticisi (admin) yok, başkası da sıfırlayamaz.
 - Kullanıcı adı ve ad sonradan değiştirilemiyor.
 - Sprint silinemiyor; hiçbir FR silme istemiyor. Gereksinim (OPT-1 örneği için), test case (adımları, koşturmaları ve bağlantılarıyla birlikte) ve adım silinebilir.
 - OPT-1'den önce açılan projelerin üyesi yok, kimse görmüyor. Canlıda bu durumda tek proje, arşivlediğimiz smoke test projesi.
@@ -109,8 +123,13 @@ Kurallar:
 - VibeHub token'ını ve şifrenizi kimseyle paylaşmayın, asla commit etmeyin. `.mcp.json`
   git'e girmez (`.gitignore`'da). Build ve deploy yapacak kişi kendi token'ını kullanır.
 - `DATABASE_URL`'i elle ayarlamayın; VibeHub Postgres'i bağlayınca kendisi verir.
-- Yeni özellik yalnızca **yeni tablo** eklesin. Var olan bir tablonun kolonunu değiştirmek
-  canlıdaki veritabanında migration gerektirir (README, Design decisions).
+- Veritabanı: tablolar açılışta `create_all` ile oluşur; migration aracı yok ve `create_all`
+  var olan tabloyu değiştirmez. Mümkünse yeni tablo ekleyin. Var olan tabloya sütun eklemek
+  gerekirse açılışta çalışan, tekrar çalışınca zararsız ayrı bir adım yazın
+  (`app/db.py`'deki `ensure_user_email_column` örnek; `users.email`, 2026-12-14, grupla
+  konuşuldu): sütun nullable ve default'suz olsun, Postgres ve SQLite için ayrı kontrol
+  olsun, eski tablodan başlayan bir test olsun. Sütunu yeniden adlandırmayın, tipini
+  değiştirmeyin, silmeyin: canlıdaki Postgres'te verisi var (CLAUDE.md, README "Design decisions").
 - AI aracı kullandıysanız ürettiği her satırı okuyun, açıklayabildiğinizden emin olun,
   günlüğe yazın.
 
@@ -122,7 +141,9 @@ Kurallar:
 | `demo.ba` | Demo Analyst | Business analyst |
 | `demo.qa` | Demo QA | QA analyst |
 
-Canlıda tarayıcıdan açın (gizli pencere işinizi kolaylaştırır). Üçünün şifresi aynı olsun:
+Canlıda tarayıcıdan açın (gizli pencere işinizi kolaylaştırır). Üçünün şifresi aynı olsun.
+Yeni kayıt formu (deploy edildikten sonra) ayrıca e-posta ve bir güvenlik sorusu ister;
+şifre 8–128 karakter, boşluksuz, en az bir küçük harf, bir büyük harf ve bir rakam içermeli.
 
 1. `/register` sayfasında `demo.ba` hesabını açın, sağ üstten **Sign out**.
 2. Aynısını `demo.qa` için yapın, **Sign out**.
@@ -133,9 +154,11 @@ Canlıda tarayıcıdan açın (gizli pencere işinizi kolaylaştırır). Üçün
 Giriş e-postayla değil kullanıcı adıyla. Şifreyi repoya ya da bir dosyaya yazmayın; site
 herkese açık.
 
-`scripts/create_demo_accounts.py` aynı kurulumu yerel kopyada (`http://127.0.0.1:8000`) tek
-komutla yapar. Canlı sitede çalışmaz: sitenin önündeki Cloudflare tarayıcı olmayan istekleri
-uygulamaya ulaşmadan reddeder ("error code: 1010").
+Üç hesap şifre sıfırlamadan önce açıldığı için güvenlik soruları yok. Şifre sıfırlama deploy
+edilince her hesapla bir kez girin, sağ üstteki **Account security** sayfasında bir soru
+seçip cevaplayın ve mevcut şifreyi yazıp kaydedin. Cevapları da şifre gibi repoya veya bir
+dosyaya yazmayın. Bu adımda şifre yazıldığı için bunu bir kişi yapsın; AI aracı canlı siteye
+şifre yazmaz (CLAUDE.md).
 
 ## Demo senaryosu (hocanın istediği akış)
 

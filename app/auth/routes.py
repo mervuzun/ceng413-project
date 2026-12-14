@@ -1,18 +1,29 @@
 """Sign up, sign in, sign out, and the Members tab of a project (OPT-1)."""
 
-import re
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.access import Action, project_access
-from app.auth.models import NAME_MAX, ROLE_LABELS, ProjectMember, Role, User
+from app.auth.models import ROLE_LABELS, USERNAME_MAX, LoginFailure, ProjectMember, Role, SecurityAnswer, User
 from app.auth.security import hash_password, verify_password, waste_equal_time
 from app.auth.sessions import CurrentUser, OptionalUser, end_session, start_session
+from app.auth.validation import (
+    SECURITY_QUESTIONS,
+    collapse_spaces,
+    normalize_answer,
+    validate_email,
+    validate_name,
+    validate_password,
+    validate_security_answer,
+    validate_username,
+)
 from app.common import FormText, SessionDep, ensure_not_archived, get_project_or_404, redirect_to
+from app.db import utc_now
 from app.projects.models import Project
 from app.web import templates
 
@@ -21,8 +32,6 @@ router = APIRouter()
 # Password fields default to None, not "": no password literal appears in the code (bandit B107).
 SecretField = Annotated[str | None, Form()]
 
-USERNAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9._-]{2,31}")
-PASSWORD_MIN, PASSWORD_MAX = 8, 128
 # What each role may do, shown on the Members tab and the sign-up page.
 ROLE_HELP = {
     Role.PM: "Everything in the project: epics, sprints, members, and the work of the other roles.",
@@ -54,6 +63,26 @@ def login_form(request: Request, user: OptionalUser, next: str = "/projects"):  
     return render_login(request, {"next": safe_next(next)})
 
 
+# Five failed sign-ins for one username in 15 minutes lock that username for 15 minutes.
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCK_WINDOW = timedelta(minutes=15)
+LOGIN_LOCKED = "Too many attempts. Try again in 15 minutes."
+
+
+def recent_login_failures(session: Session, key: str) -> int:
+    since = utc_now() - LOGIN_LOCK_WINDOW
+    query = select(func.count()).where(LoginFailure.username == key, LoginFailure.created_at > since)
+    return session.scalar(query) or 0
+
+
+def record_login_failure(session: Session, key: str) -> None:
+    """Count one failure, and drop every row older than the window so the table stays small."""
+    now = utc_now()
+    session.execute(delete(LoginFailure).where(LoginFailure.created_at <= now - LOGIN_LOCK_WINDOW))
+    session.add(LoginFailure(username=key, created_at=now))
+    session.commit()
+
+
 @router.post("/login")
 def login(
     request: Request,
@@ -64,35 +93,41 @@ def login(
 ):
     password = password or ""
     values = {"username": username.strip().lower(), "next": safe_next(next)}
+    key = values["username"][:USERNAME_MAX]  # the failure counter's key; the column holds 32 characters
     user = session.scalars(select(User).where(User.username == values["username"])).first()
+    # The hash runs on every path, locked or not, so the response time tells nothing.
     if user is None:
         waste_equal_time(password)
-    if user is None or not verify_password(password, user.password_hash):
+        password_ok = False
+    else:
+        password_ok = verify_password(password, user.password_hash)
+    if recent_login_failures(session, key) >= LOGIN_MAX_FAILURES:
+        # Not recorded: the lock ends exactly 15 minutes after the fifth failure.
+        return render_login(request, values, LOGIN_LOCKED, status_code=429)
+    if not password_ok:
+        record_login_failure(session, key)
         # Same message either way: the page does not tell which usernames exist.
         return render_login(request, values, "Wrong username or password.", status_code=400)
+    session.execute(delete(LoginFailure).where(LoginFailure.username == key))  # a success resets the count
     response = redirect_to(values["next"])
-    start_session(request, response, session, user)
+    start_session(request, response, session, user)  # commits the delete too
     return response
 
 
-def validate_signup(values: dict, password: str, confirm: str) -> str | None:
-    if not USERNAME_PATTERN.fullmatch(values["username"]):
-        return "Username: 3 to 32 characters, using letters, digits, dot, dash or underscore."
-    if not values["display_name"]:
-        return "Full name is required."
-    if len(values["display_name"]) > NAME_MAX:
-        return f"Full name must be at most {NAME_MAX} characters."
-    if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
-        return f"Password must be {PASSWORD_MIN} to {PASSWORD_MAX} characters."
-    if password != confirm:
-        return "The two passwords do not match."
-    return None
+def validate_signup(values: dict, password: str, confirm: str, answer: str) -> str | None:
+    """The first broken rule, in the order of the form, or None. `answer` is already normalized."""
+    return (
+        validate_name(values["display_name"])
+        or validate_username(values["username"])
+        or validate_email(values["email"])
+        or validate_password(password, confirm, values["username"], values["email"])
+        or validate_security_answer(values["question"], answer)
+    )
 
 
 def render_signup(request: Request, values: dict, error: str | None = None, status_code: int = 200):
-    return templates.TemplateResponse(
-        request, "auth/register.html", {"values": values, "error": error}, status_code=status_code
-    )
+    context = {"values": values, "error": error, "questions": SECURITY_QUESTIONS}
+    return templates.TemplateResponse(request, "auth/register.html", context, status_code=status_code)
 
 
 @router.get("/register")
@@ -108,21 +143,41 @@ def signup(
     session: SessionDep,
     username: FormText = "",
     display_name: FormText = "",
+    email: FormText = "",
+    question: FormText = "",
+    answer: SecretField = None,
     password: SecretField = None,
     confirm: SecretField = None,
 ):
-    password, confirm = password or "", confirm or ""
-    values = {"username": username.strip().lower(), "display_name": display_name.strip()}
-    error = validate_signup(values, password, confirm)
+    # The password is checked exactly as typed; only the other fields are tidied.
+    password, confirm, answer = password or "", confirm or "", normalize_answer(answer or "")
+    values = {
+        "username": username.strip().lower(),
+        "display_name": collapse_spaces(display_name),
+        "email": email.strip().lower(),
+        "question": question,
+    }
+    error = validate_signup(values, password, confirm, answer)
+    if not error and session.scalars(select(User.id).where(User.username == values["username"])).first():
+        error = "That username is taken."
+    if not error and session.scalars(select(User.id).where(User.email == values["email"])).first():
+        error = "That email is already registered."
     if error:
         return render_signup(request, values, error, status_code=400)
-    user = User(password_hash=hash_password(password), **values)
-    session.add(user)
+    user = User(
+        username=values["username"],
+        display_name=values["display_name"],
+        email=values["email"],
+        password_hash=hash_password(password),
+    )
     try:
+        session.add(user)
+        session.flush()  # gives user.id for the answer row; both are saved in one commit
+        session.add(SecurityAnswer(user_id=user.id, question_key=values["question"], answer_hash=hash_password(answer)))
         session.commit()
-    except IntegrityError:  # the unique index on username
+    except IntegrityError:  # someone took the username or email between the check and the save
         session.rollback()
-        return render_signup(request, values, "That username is taken.", status_code=400)
+        return render_signup(request, values, "That username or email is already registered.", status_code=400)
     response = redirect_to("/projects")
     start_session(request, response, session, user)
     return response
