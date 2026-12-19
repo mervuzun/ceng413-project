@@ -16,7 +16,7 @@ FROM python:3.13.18-slim-trixie
 # VibeHub reuses this layer from its build cache while the line is unchanged, so new
 # Debian fixes are NOT picked up by a plain rebuild. When the image scan reports a Debian
 # package with a fixed version, set the date below to today: that forces a fresh upgrade.
-RUN echo "Debian security updates as of 2026-12-11" \
+RUN echo "Debian security updates as of 2026-12-19" \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/* \
